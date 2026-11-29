@@ -1,0 +1,25 @@
+; Godot 4 项目配置：数据层 + 规则引擎 + 热座 UI（暗黑像素风 v2.0）。
+config_version=5
+
+[application]
+config/name="异学命途"
+config/description="暗黑像素卡牌对战，支持本地双人、人机对战和自组卡组"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+run/main_scene="res://scenes/main.tscn"
+
+[autoload]
+PxTheme="*res://scripts/ui/px_theme.gd"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+textures/canvas_textures/default_texture_filter=0
+
+[debug]
+gdscript/warnings/untyped_declaration=0

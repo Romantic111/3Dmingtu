@@ -1,0 +1,8268 @@
+{
+ "version": "0.1",
+ "heroes": [
+  {
+   "id": "hero_jisi",
+   "name": "祭祀",
+   "cls": "warlock",
+   "health": 30,
+   "skill": {
+    "name": "星祈",
+    "text": "本局限三次，你可以使用X枚杀币，发现敌方牌库中费用为X的牌，将其镜像并洗入你的牌堆。",
+    "cost": "X",
+    "limit": {
+     "per": "game",
+     "count": 3
+    },
+    "effects": [
+     {
+      "trigger": "hero_power",
+      "actions": [
+       {
+        "type": "pay_coins",
+        "value": "X"
+       },
+       {
+        "type": "discover_mirror",
+        "pool": {
+         "source": "enemy_deck",
+         "filter": {
+          "cost": "X"
+         }
+        },
+        "send": "own_deck",
+        "consume_on_empty": true
+       }
+      ],
+      "x_range": [
+       1,
+       12
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "hero_huangquan",
+   "name": "黄泉",
+   "cls": "warlock",
+   "health": 30,
+   "skill": {
+    "name": "引魂",
+    "text": "发现一张你牌库中的随从牌的1/1镜像。每当你使用一张随从牌后，刷新此技能。",
+    "cost": 2,
+    "effects": [
+     {
+      "trigger": "hero_power",
+      "actions": [
+       {
+        "type": "discover_mirror",
+        "pool": {
+         "source": "own_deck",
+         "filter": "minion"
+        },
+        "send": "hand",
+        "override": {
+         "attack": 1,
+         "health": 1
+        },
+        "keep_keywords": true,
+        "keep_cost": true
+       }
+      ]
+     }
+    ]
+   },
+   "effects": [
+    {
+     "trigger": "after_play_minion",
+     "actions": [
+      {
+       "type": "reset_hero_power"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hero_xiaoyan",
+   "name": "萧炎",
+   "cls": "mage",
+   "health": 30,
+   "skill": {
+    "name": "炎焱",
+    "text": "对所有随从造成1点伤害。",
+    "cost": 2,
+    "effects": [
+     {
+      "trigger": "hero_power",
+      "actions": [
+       {
+        "type": "damage",
+        "value": 1,
+        "target": "all_minions"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "hero_leikesa",
+   "name": "雷克萨",
+   "cls": "hunter",
+   "health": 30,
+   "skill": {
+    "name": "兽魂爆发",
+    "text": "造成2点伤害。如果你本回合使用过两张随从牌，则改为造成4点伤害。",
+    "cost": 2,
+    "effects": [
+     {
+      "trigger": "hero_power",
+      "condition": {
+       "type": "minions_played_this_turn",
+       ">=": 2
+      },
+      "actions": [
+       {
+        "type": "damage",
+        "value": 4,
+        "target": "chosen"
+       }
+      ],
+      "else_actions": [
+       {
+        "type": "damage",
+        "value": 2,
+        "target": "chosen"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "hero_leien",
+   "name": "雷恩",
+   "cls": "hunter",
+   "health": 30,
+   "skill": {
+    "name": "御契",
+    "text": "抉择：召唤一只1/2并具有嘲讽的熊；或召唤一只2/1并具有冲锋的豹。",
+    "cost": 2,
+    "effects": [
+     {
+      "trigger": "hero_power",
+      "actions": [
+       {
+        "type": "choose_one",
+        "options": [
+         {
+          "type": "summon",
+          "token": "bear_taunt",
+          "times": 1
+         },
+         {
+          "type": "summon",
+          "token": "panther_charge",
+          "times": 1
+         }
+        ],
+        "option_labels": [
+         "召唤一只具有嘲讽的 1/2 熊",
+         "召唤一只具有冲锋的 2/1 豹"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "hero_hulatang",
+   "name": "胡辣汤异议",
+   "cls": "rogue",
+   "health": 30,
+   "skill": {
+    "name": "贷款买mac",
+    "text": "获得2费，下回合少获得3费。",
+    "cost": 0,
+    "effects": [
+     {
+      "trigger": "hero_power",
+      "actions": [
+       {
+        "type": "gain_coin",
+        "kind": "coin_gain",
+        "value": 2
+       },
+       {
+        "type": "delayed_debuff",
+        "when": "next_turn_coin_gain",
+        "value": -3
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "hero_zhukuli",
+   "name": "朱苦力",
+   "cls": "druid",
+   "health": 30,
+   "skill": {
+    "name": "动物朋友",
+    "text": "为对手召唤一只2/2的狐狸，然后为你召唤一个4/4的白马。",
+    "cost": 2,
+    "effects": [
+     {
+      "trigger": "hero_power",
+      "actions": [
+       {
+        "type": "summon",
+        "token": "fox",
+        "times": 1,
+        "side": "enemy"
+       },
+       {
+        "type": "summon",
+        "token": "horse",
+        "times": 1,
+        "side": "own"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "hero_aoruilian",
+   "name": "奥瑞利安·索尔",
+   "cls": "mage",
+   "health": 30,
+   "skill": {
+    "name": "星河急涌",
+    "text": "造成1点伤害，每有一个友方随从，伤害+1。",
+    "cost": 2,
+    "effects": [
+     {
+      "trigger": "hero_power",
+      "actions": [
+       {
+        "type": "damage",
+        "value": 1,
+        "target": "chosen"
+       },
+       {
+        "type": "damage_bonus_per_friendly_minion",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "hero_feitong",
+   "name": "绯瞳",
+   "cls": "priest",
+   "health": 30,
+   "skill": {
+    "name": "超高校级的智慧",
+    "cost": 2,
+    "text": "对一名英雄造成5点伤害。伤害致死时先判负，存活时将其生命值取绝对值。",
+    "effects": [
+     {
+      "trigger": "hero_power",
+      "actions": [
+       {
+        "type": "feitong_wisdom",
+        "value": 5,
+        "target": "chosen_hero"
+       }
+      ]
+     }
+    ]
+   },
+   "effects": []
+  }
+ ],
+ "minions": [
+  {
+   "id": "min_kuangrexintu",
+   "name": "狂热信徒",
+   "text": "亡语：对你的英雄造成1点伤害。",
+   "rarity": "basic",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "human",
+   "cost": 1,
+   "attack": 2,
+   "health": 1,
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_shizhezhe",
+   "name": "拾荒者",
+   "text": "战吼：若你本回合使用过技能，获得+1攻击力。",
+   "rarity": "basic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "undead",
+   "cost": 1,
+   "attack": 1,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "condition": {
+      "type": "used_hero_power_this_turn"
+     },
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 0,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_yinhundeng",
+   "name": "引魂灯",
+   "text": "战吼：召唤一个1/1的魂种。",
+   "rarity": "basic",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "undead",
+   "cost": 1,
+   "attack": 1,
+   "health": 1,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "hunzhong",
+       "times": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_huolingxuetu",
+   "name": "火灵学徒",
+   "text": "战吼：你的下一个技能伤害+1。",
+   "rarity": "basic",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "elemental",
+   "cost": 1,
+   "attack": 2,
+   "health": 1,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "spell_damage_next_skill",
+       "value": 1,
+       "stackable": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_huangyeyoulang",
+   "name": "荒野幼狼",
+   "text": "战吼：若你本回合使用过抉择牌，获得+1/+1。",
+   "rarity": "basic",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 1,
+   "attack": 1,
+   "health": 1,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "condition": {
+      "type": "played_choose_card_this_turn"
+     },
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 1,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_shenyuanxiaogui",
+   "name": "深渊小鬼",
+   "text": "战吼：对你的英雄造成1点伤害。",
+   "rarity": "basic",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 1,
+   "attack": 2,
+   "health": 1,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_youlang",
+   "name": "幼狼",
+   "text": "无。",
+   "rarity": "basic",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 1,
+   "attack": 2,
+   "health": 1,
+   "effects": []
+  },
+  {
+   "id": "min_huoyanjingling",
+   "name": "火焰精灵",
+   "text": "战吼：造成1点伤害。",
+   "rarity": "basic",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "elemental",
+   "cost": 1,
+   "attack": 1,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_xuejisi",
+   "name": "血祭司",
+   "text": "战吼：恢复你的英雄1点生命。",
+   "rarity": "basic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "human",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "heal",
+       "value": 1,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_wangyuxinshi",
+   "name": "亡语信使",
+   "text": "亡语：随机将一张敌方弃牌堆的牌置入你的手牌。",
+   "rarity": "basic",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "undead",
+   "cost": 2,
+   "attack": 1,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "random_card_from_discard",
+       "source": "enemy",
+       "send": "hand",
+       "reveal": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_yanghunren",
+   "name": "养魂人",
+   "text": "战吼：召唤一个1/1的魂种，获得1点护甲。",
+   "rarity": "basic",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "undead",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "hunzhong",
+       "times": 1
+      },
+      {
+       "type": "gain_armor",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_yanxinshicong",
+   "name": "焰心侍从",
+   "text": "你的技能伤害+1。",
+   "rarity": "common",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "elemental",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "passive",
+     "actions": [
+      {
+       "type": "skill_damage_aura",
+       "value": 1,
+       "stackable": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_xuedingledemaomao",
+   "name": "薛定谔的猫",
+   "text": "你使用带抉择的牌选择其中一项时，将仅含另一项抉择效果的该牌置入你的手牌。",
+   "rarity": "epic",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 2,
+   "attack": 2,
+   "health": 1,
+   "effects": [
+    {
+     "trigger": "passive",
+     "actions": [
+      {
+       "type": "on_play_choose_card_add_remaining_options_copy",
+       "note": "剩余选项多于一项时合并为一项"
+      }
+     ],
+     "custom_script": true
+    }
+   ]
+  },
+  {
+   "id": "min_shuangmianyouxia",
+   "name": "双面游侠",
+   "text": "战吼：抉择：获得+1攻击力；或获得+1生命值。",
+   "rarity": "common",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "human",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "choose_one",
+       "options": [
+        {
+         "type": "buff",
+         "attack": 1,
+         "health": 0,
+         "target": "self"
+        },
+        {
+         "type": "buff",
+         "attack": 0,
+         "health": 1,
+         "target": "self"
+        }
+       ],
+       "option_labels": [
+        "自身获得 +1 攻击力",
+        "自身获得 +1 生命值"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_xuenukuangbaozhe",
+   "name": "血怒狂暴者",
+   "text": "战吼：若你的英雄生命值≤15，获得+1/+1。",
+   "rarity": "common",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 2,
+   "attack": 3,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "condition": {
+      "type": "own_hero_health",
+      "<=": 15
+     },
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 1,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_liebao",
+   "name": "猎豹",
+   "text": "无。",
+   "rarity": "common",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 2,
+   "attack": 3,
+   "health": 2,
+   "effects": []
+  },
+  {
+   "id": "min_lieyanfashi",
+   "name": "烈焰法师",
+   "text": "战吼：造成2点伤害。",
+   "rarity": "common",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "human",
+   "cost": 2,
+   "attack": 2,
+   "health": 3,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_yanlongshou",
+   "name": "炎龙兽",
+   "text": "战吼：造成1点伤害。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 2,
+   "attack": 2,
+   "health": 3,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_fengyinlong",
+   "name": "风吟龙",
+   "text": "战吼：使一个友方龙获得+1攻击力。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "target": {
+      "scope": "chosen",
+      "filter": "friendly_dragon"
+     },
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 0,
+       "target": "effect_target"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_yinlonganyu",
+   "name": "音龙安宇",
+   "text": "战吼：抽一张牌，若抽到龙族牌，使其费用减少1点。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "draw",
+       "value": 1
+      },
+      {
+       "type": "if_drawn_tribe",
+       "tribe": "dragon",
+       "then": [
+        {
+         "type": "reduce_cost",
+         "value": 1,
+         "target": "drawn_card"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_xingqishicong",
+   "name": "星祈侍从",
+   "text": "战吼：你的下一个技能费用减少1点。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "human",
+   "cost": 3,
+   "attack": 3,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "skill_cost_next",
+       "value": -1,
+       "stackable": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_lueduozhe",
+   "name": "掠夺者",
+   "text": "冲锋，亡语：随机将一张你弃牌堆的牌置入手牌。",
+   "rarity": "common",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "undead",
+   "cost": 3,
+   "attack": 3,
+   "health": 1,
+   "keywords": [
+    "charge"
+   ],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "random_card_from_discard",
+       "source": "own",
+       "send": "hand"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_hunzhongpeiyuzhe",
+   "name": "魂种培育者",
+   "text": "战吼：召唤一个1/1的魂种，抽一张牌。",
+   "rarity": "common",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "undead",
+   "cost": 3,
+   "attack": 2,
+   "health": 3,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "hunzhong",
+       "times": 1
+      },
+      {
+       "type": "draw",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_haizhigenamei",
+   "name": "海之歌娜美",
+   "text": "战吼：冻结一个敌方随从。每回合限2次，当一个友方随从获得攻击力时，使其获得+1/+1。",
+   "rarity": "legendary",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 3,
+   "attack": 2,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "target": {
+      "scope": "chosen",
+      "filter": "enemy_minion"
+     },
+     "actions": [
+      {
+       "type": "freeze"
+      }
+     ]
+    },
+    {
+     "trigger": "passive",
+     "condition": {
+      "type": "friendly_minion_gained_attack"
+     },
+     "target": {
+      "scope": "event_source"
+     },
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 1,
+       "target": "self"
+      }
+     ],
+     "limit": {
+      "per": "turn",
+      "count": 2,
+      "shared_by_name": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "min_baoyanshushi",
+   "name": "爆炎术士",
+   "text": "战吼：对所有随从造成1点伤害。",
+   "rarity": "common",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "human",
+   "cost": 3,
+   "attack": 3,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "all_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_shouqunlingxiu",
+   "name": "兽群领袖",
+   "text": "战吼：召唤两只1/1的狼。若你本回合使用过抉择牌，再召唤一只1/1的狼。",
+   "rarity": "rare",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "human",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "wolf",
+       "times": 2
+      },
+      {
+       "type": "summon",
+       "token": "wolf",
+       "times": 1,
+       "condition_in_action": {
+        "type": "played_choose_card_this_turn"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_linghunlueduozhe",
+   "name": "灵魂掠夺者",
+   "text": "战吼：消灭一个友方随从，获得+2/+2。",
+   "rarity": "common",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": "chosen_friendly_minion"
+      },
+      {
+       "type": "buff",
+       "attack": 2,
+       "health": 2,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_zhanying",
+   "name": "战鹰",
+   "text": "飞行。",
+   "rarity": "common",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 3,
+   "attack": 2,
+   "health": 1,
+   "keywords": [
+    "flying"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_huoyanwuzhe",
+   "name": "火焰舞者",
+   "text": "战吼：若你本回合造成过法术伤害，获得+1/+1。",
+   "rarity": "common",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "elemental",
+   "cost": 3,
+   "attack": 3,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "condition": {
+      "type": "dealt_spell_damage_this_turn"
+     },
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 1,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_longjian",
+   "name": "龙戬",
+   "text": "冲锋。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "keywords": [
+    "charge"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_baoyanlong",
+   "name": "爆炎龙",
+   "text": "战吼：若场上有其他龙族随从，造成2点伤害。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 3,
+   "attack": 3,
+   "health": 2,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "condition": {
+      "type": "other_dragon_on_board"
+     },
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_shengzheyanlong",
+   "name": "圣者炎龙",
+   "text": "嘲讽。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 3,
+   "attack": 2,
+   "health": 4,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_hamuleite",
+   "name": "哈莫雷特",
+   "text": "战吼：发现一张龙族随从牌。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 3,
+   "attack": 3,
+   "health": 4,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "discover",
+       "pool": {
+        "source": "collectible",
+        "filter": {
+         "tribe": "dragon",
+         "type": "minion"
+        }
+       },
+       "send": "hand"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_jitanshouwei",
+   "name": "祭坛守卫",
+   "text": "嘲讽，战吼：若你本回合使用过技能，获得+1/+1。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "human",
+   "cost": 4,
+   "attack": 3,
+   "health": 5,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "condition": {
+      "type": "used_hero_power_this_turn"
+     },
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 1,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_linghunshengzhai",
+   "name": "灵魂收割者",
+   "text": "战吼：消灭一个攻击力≤2的随从。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "undead",
+   "cost": 4,
+   "attack": 4,
+   "health": 3,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": {
+        "scope": "chosen",
+        "filter": {
+         "type": "minion",
+         "attack_<=": 2
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_zhaohunshushi",
+   "name": "招魂术士",
+   "text": "战吼：召唤一个1/1的魂种，恢复英雄2点生命。",
+   "rarity": "common",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "undead",
+   "cost": 4,
+   "attack": 3,
+   "health": 4,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "hunzhong",
+       "times": 1
+      },
+      {
+       "type": "heal",
+       "value": 2,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_yanbaoxuetu",
+   "name": "炎爆学徒",
+   "text": "战吼：对所有敌方随从造成2点伤害。",
+   "rarity": "rare",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "human",
+   "cost": 4,
+   "attack": 3,
+   "health": 4,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_shangjinfabuyuan",
+   "name": "赏金发布员",
+   "text": "战吼：标记所有其他随从。你的英雄攻击并消灭被标记的随从后，获得一枚临时杀币。",
+   "rarity": "epic",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "human",
+   "cost": 4,
+   "attack": 3,
+   "health": 3,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "mark",
+       "target": {
+        "scope": "all_other_minions"
+       },
+       "duration": "permanent",
+       "visible": true
+      }
+     ]
+    },
+    {
+     "trigger": "on_friendly_kill_marked",
+     "actions": [
+      {
+       "type": "gain_coin",
+       "kind": "temp",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_huangyejisi",
+   "name": "荒野祭司",
+   "text": "战吼：重复你本回合使用过的第一个抉择效果。",
+   "rarity": "rare",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "human",
+   "cost": 4,
+   "attack": 3,
+   "health": 4,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "repeat_first_choose_effect_this_turn"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_shenyuanzhaohuanzhe",
+   "name": "深渊召唤者",
+   "text": "战吼：召唤两个1/1的小鬼。",
+   "rarity": "rare",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 4,
+   "attack": 4,
+   "health": 3,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "imp",
+       "times": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_juxiong",
+   "name": "巨熊",
+   "text": "嘲讽。",
+   "rarity": "rare",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 4,
+   "attack": 4,
+   "health": 5,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_yanbaoshizhe",
+   "name": "炎爆使者",
+   "text": "战吼：造成3点伤害。",
+   "rarity": "rare",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "human",
+   "cost": 4,
+   "attack": 3,
+   "health": 4,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_yesha",
+   "name": "夜煞",
+   "text": "突袭。战吼：若场上有其他龙族随从，获得潜行直到你的下个回合。",
+   "rarity": "epic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 4,
+   "attack": 4,
+   "health": 3,
+   "keywords": [
+    "rush"
+   ],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "condition": {
+      "type": "other_dragon_on_board"
+     },
+     "actions": [
+      {
+       "type": "gain_keyword",
+       "keyword": "stealth"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_sandaihuolongwang",
+   "name": "三代火龙王",
+   "text": "战吼：使你的其他龙族随从获得+1攻击力。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 4,
+   "attack": 4,
+   "health": 4,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "target": {
+      "scope": "all",
+      "filter": "friendly_other_dragon"
+     },
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 0,
+       "target": "effect_target"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_dajisi",
+   "name": "大祭司",
+   "text": "战吼：发现一张你牌库中费用≤3的牌的1/1镜像。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "human",
+   "cost": 5,
+   "attack": 4,
+   "health": 6,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "discover_mirror",
+       "pool": {
+        "source": "own_deck",
+        "filter": {
+         "cost_<=": 3
+        }
+       },
+       "send": "hand",
+       "override": {
+        "attack": 1,
+        "health": 1
+       },
+       "keep_keywords": true,
+       "keep_cost": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_huangquanyinlushou",
+   "name": "黄泉引路人",
+   "text": "冲锋，亡语：随机将一张敌方牌库的牌置入你的弃牌堆。",
+   "rarity": "rare",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "undead",
+   "cost": 5,
+   "attack": 5,
+   "health": 4,
+   "keywords": [
+    "charge"
+   ],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "random_card_from_deck",
+       "source": "enemy",
+       "send": "own_discard",
+       "reveal": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_hundengshouwangzhe",
+   "name": "魂灯守望者",
+   "text": "战吼：召唤一个1/1的魂种，获得嘲讽。",
+   "rarity": "common",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "undead",
+   "cost": 5,
+   "attack": 4,
+   "health": 5,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "hunzhong",
+       "times": 1,
+       "taunt": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_junhengzhusait",
+   "name": "均衡之主·塞特",
+   "text": "战吼：如果所有友方随从属性值均对称，装备1/1的\"均衡之剪\"。",
+   "rarity": "legendary",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "god",
+   "cost": 5,
+   "attack": 5,
+   "health": 5,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "condition": {
+      "type": "all_friendly_minions_symmetric",
+      "empty_satisfies": true
+     },
+     "actions": [
+      {
+       "type": "equip",
+       "card": "equip_junhengzhijian"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_fentianzhe",
+   "name": "焚天者",
+   "text": "你的技能伤害+2，但技能费用+1。",
+   "rarity": "rare",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "elemental",
+   "cost": 5,
+   "attack": 4,
+   "health": 6,
+   "effects": [
+    {
+     "trigger": "passive",
+     "actions": [
+      {
+       "type": "skill_damage_aura",
+       "value": 2,
+       "stackable": true
+      },
+      {
+       "type": "skill_cost_aura",
+       "value": 1,
+       "stackable": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_baishouzhuwang",
+   "name": "百兽之王",
+   "text": "战吼：召唤两只狼，其属性等于你本回合使用过的抉择次数。",
+   "rarity": "epic",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "god",
+   "cost": 5,
+   "attack": 5,
+   "health": 5,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "wolf",
+       "times": 2,
+       "dynamic_stats": "choose_cards_played_this_turn"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_xueqiemo",
+   "name": "血契恶魔",
+   "text": "冲锋，战吼：对你的英雄造成3点伤害。",
+   "rarity": "epic",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 5,
+   "attack": 6,
+   "health": 4,
+   "keywords": [
+    "charge"
+   ],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_baolongwang",
+   "name": "暴龙王",
+   "text": "冲锋。",
+   "rarity": "epic",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 5,
+   "attack": 6,
+   "health": 4,
+   "keywords": [
+    "charge"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_huoyanlingzhu",
+   "name": "火焰领主",
+   "text": "战吼：造成4点伤害，若击杀随从，获得+2/+2。",
+   "rarity": "epic",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "elemental",
+   "cost": 5,
+   "attack": 5,
+   "health": 6,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen"
+      },
+      {
+       "type": "if_kill",
+       "then": [
+        {
+         "type": "buff",
+         "attack": 2,
+         "health": 2,
+         "target": "self"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_chaojilie_kongzuo",
+   "name": "超级裂空座",
+   "text": "飞行。战吼：对所有敌方随从造成1点伤害。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 5,
+   "attack": 5,
+   "health": 5,
+   "keywords": [
+    "flying"
+   ],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_baolongshen",
+   "name": "暴龙神",
+   "text": "嘲讽。亡语：对随机两个敌方随从造成2点伤害。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 5,
+   "attack": 5,
+   "health": 6,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "missiles",
+       "hits": 4,
+       "distinct_targets": 2,
+       "per_target": 2,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_juhundajisi",
+   "name": "聚魂大祭司",
+   "text": "战吼：召唤一个1/1的魂种，使其获得+1/+1。",
+   "rarity": "rare",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "undead",
+   "cost": 6,
+   "attack": 5,
+   "health": 6,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "hunzhong",
+       "times": 1,
+       "bonus": {
+        "attack": 1,
+        "health": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_yandidiangshi",
+   "name": "炎帝降世",
+   "text": "战吼：对所有随从造成3点伤害，每消灭一个随从，获得+1/+1。",
+   "rarity": "legendary",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "god",
+   "cost": 6,
+   "attack": 6,
+   "health": 6,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "all_minions"
+      },
+      {
+       "type": "buff_per_kill",
+       "attack": 1,
+       "health": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_huangyezhu",
+   "name": "荒野之主",
+   "text": "战吼：本局对战中，你的抉择改为\"先执行一项，再执行另一项\"。",
+   "rarity": "legendary",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "god",
+   "cost": 6,
+   "attack": 6,
+   "health": 6,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "choose_mode_upgrade",
+       "mode": "do_both_sequential",
+       "scope": "this_game"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_shenyuanlingzhu",
+   "name": "深渊领主",
+   "text": "战吼：对所有敌方随从造成2点伤害。",
+   "rarity": "legendary",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 6,
+   "attack": 7,
+   "health": 7,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_shouwang",
+   "name": "兽王",
+   "text": "战吼：召唤两只随机野兽。",
+   "rarity": "legendary",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "human",
+   "cost": 6,
+   "attack": 5,
+   "health": 5,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "random_beast",
+       "times": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_yandi",
+   "name": "炎帝",
+   "text": "战吼：造成6点伤害，每造成1点伤害，获得+1/+1。",
+   "rarity": "legendary",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "god",
+   "cost": 6,
+   "attack": 6,
+   "health": 6,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 6,
+       "target": "chosen"
+      },
+      {
+       "type": "buff_per_damage_dealt",
+       "attack": 1,
+       "health": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_hunzhongzhu",
+   "name": "魂种之主",
+   "text": "战吼：召唤两个1/1的魂种，所有魂种获得+1/+1。",
+   "rarity": "epic",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "undead",
+   "cost": 6,
+   "attack": 6,
+   "health": 7,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "hunzhong",
+       "times": 2
+      },
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 1,
+       "target": {
+        "scope": "all",
+        "filter": "hunzhong_on_board"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_zhandoubaolongshou",
+   "name": "战斗暴龙兽",
+   "text": "冲锋。战吼：消灭一个攻击力≤4的随从。",
+   "rarity": "epic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 6,
+   "attack": 6,
+   "health": 6,
+   "keywords": [
+    "charge"
+   ],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": {
+        "scope": "chosen",
+        "filter": {
+         "type": "minion",
+         "attack_<=": 4
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_guangzhidihuangzhanlong",
+   "name": "光之帝皇战龙",
+   "text": "战吼：使你的其他龙获得+1/+1。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 6,
+   "attack": 5,
+   "health": 7,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "target": {
+      "scope": "all",
+      "filter": "friendly_other_dragon"
+     },
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 1,
+       "target": "effect_target"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_shengzhu",
+   "name": "圣主",
+   "text": "战吼：对所有敌方随从造成2点伤害，每消灭一个，获得+1/+1。",
+   "rarity": "epic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 7,
+   "attack": 7,
+   "health": 5,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "all_enemy_minions"
+      },
+      {
+       "type": "buff_per_kill",
+       "attack": 1,
+       "health": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_moyinglong",
+   "name": "末影龙",
+   "text": "飞行。亡语：对随机两个敌方随从造成3点伤害，或对敌方英雄造成5点伤害。",
+   "rarity": "legendary",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 7,
+   "attack": 8,
+   "health": 8,
+   "keywords": [
+    "flying"
+   ],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "death_choice",
+       "options": [
+        {
+         "type": "missiles",
+         "hits": 6,
+         "distinct_targets": 2,
+         "per_target": 3,
+         "target": "self"
+        },
+        {
+         "type": "damage",
+         "value": 5,
+         "target": "enemy_hero"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_aoxilisitiankonglong",
+   "name": "奥西里斯天空龙",
+   "text": "飞行。你的英雄每有1点生命值，获得+1攻击力。",
+   "rarity": "legendary",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 7,
+   "attack": 7,
+   "health": 7,
+   "keywords": [
+    "flying"
+   ],
+   "effects": [
+    {
+     "trigger": "passive",
+     "actions": [
+      {
+       "type": "dynamic_attack",
+       "formula": "own_hero_health"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_siwangzhiyi",
+   "name": "死亡之翼",
+   "text": "战吼：消灭所有随从，弃掉你的手牌。",
+   "rarity": "legendary",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 10,
+   "attack": 12,
+   "health": 12,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": "all_minions"
+      },
+      {
+       "type": "discard",
+       "target": "own_hand"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_mengqin",
+   "name": "猛禽",
+   "text": "飞行。腐蚀：获得风怒。",
+   "rarity": "basic",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 2,
+   "attack": 2,
+   "health": 1,
+   "keywords": [
+    "flying",
+    "corrupt"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_shenhai_lieshou",
+   "name": "深海猎手",
+   "text": "践踏。",
+   "rarity": "rare",
+   "classes": [
+    "rogue"
+   ],
+   "tribe": "naga",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "keywords": [
+    "trample"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_chaoxi_zhuzai",
+   "name": "潮汐主宰",
+   "text": "复生。战吼：冻结所有敌方随从。",
+   "rarity": "epic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 4,
+   "attack": 3,
+   "health": 5,
+   "keywords": [
+    "reborn"
+   ],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "freeze",
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_jumang",
+   "name": "巨蟒",
+   "text": "嘲讽。复生。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "beast",
+   "cost": 4,
+   "attack": 3,
+   "health": 6,
+   "keywords": [
+    "taunt",
+    "reborn"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_fengbao_yuansu",
+   "name": "风暴元素",
+   "text": "风怒。",
+   "rarity": "rare",
+   "classes": [
+    "shaman"
+   ],
+   "tribe": "elemental",
+   "cost": 5,
+   "attack": 4,
+   "health": 6,
+   "keywords": [
+    "windfury"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_twilight_drake",
+   "name": "暮光幼龙",
+   "text": "嘲讽。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 4,
+   "attack": 4,
+   "health": 4,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_azure_drake",
+   "name": "碧蓝幼龙",
+   "text": "法术伤害+1。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 5,
+   "attack": 4,
+   "health": 4,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "passive",
+     "actions": [
+      {
+       "type": "spell_damage_aura",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_hungry_dragon",
+   "name": "饥饿巨龙",
+   "text": "腐蚀：获得+2/+2。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "dragon",
+   "cost": 6,
+   "attack": 5,
+   "health": 6,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [],
+   "corrupt_upgrade": {
+    "attack": 2,
+    "health": 2
+   }
+  },
+  {
+   "id": "min_v2_northshire_cleric",
+   "name": "北郡牧师",
+   "text": "当一个友方角色获得治疗时，抽一张牌。",
+   "rarity": "basic",
+   "classes": [
+    "priest"
+   ],
+   "tribe": "human",
+   "cost": 1,
+   "attack": 1,
+   "health": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "friendly_healed",
+     "actions": [
+      {
+       "type": "draw",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_argent_squire",
+   "name": "银色侍从",
+   "text": "腐蚀：获得嘲讽和+1生命。",
+   "rarity": "basic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "human",
+   "cost": 2,
+   "attack": 2,
+   "health": 1,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [],
+   "corrupt_upgrade": {
+    "attack": 0,
+    "health": 1,
+    "keyword": "taunt"
+   }
+  },
+  {
+   "id": "min_v2_defias_leader",
+   "name": "迪菲亚头目",
+   "text": "战吼：召唤一个2/1的迪菲亚强盗。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "tribe": "human",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "tok_defias_bandit",
+       "times": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_bloodmage_thalnos",
+   "name": "血法师萨尔诺斯",
+   "text": "法术伤害+1，亡语：抽一张牌。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "human",
+   "cost": 2,
+   "attack": 2,
+   "health": 1,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "passive",
+     "actions": [
+      {
+       "type": "spell_damage_aura",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "draw",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_si7_agent",
+   "name": "军情七处特工",
+   "text": "战吼：造成2点伤害。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "tribe": "human",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_acolyte_of_pain",
+   "name": "苦痛侍僧",
+   "text": "每当该随从受到伤害，抽一张牌。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "human",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "self_damaged",
+     "actions": [
+      {
+       "type": "draw",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_senjin_guard",
+   "name": "森金持盾卫士",
+   "text": "嘲讽。",
+   "rarity": "basic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "human",
+   "cost": 4,
+   "attack": 3,
+   "health": 5,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_alleria",
+   "name": "奥蕾莉亚·风行者",
+   "text": "风怒。",
+   "rarity": "legendary",
+   "classes": [
+    "ranger"
+   ],
+   "tribe": "human",
+   "cost": 4,
+   "attack": 4,
+   "health": 3,
+   "keywords": [
+    "windfury"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_grave_crawler",
+   "name": "墓地爬行者",
+   "text": "无。",
+   "rarity": "basic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "undead",
+   "cost": 1,
+   "attack": 2,
+   "health": 1,
+   "keywords": [],
+   "effects": []
+  },
+  {
+   "id": "min_v2_shambling_ghoul",
+   "name": "蹒跚的食尸鬼",
+   "text": "亡语：对所有随从造成1点伤害。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "undead",
+   "cost": 2,
+   "attack": 1,
+   "health": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "all_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_auchenai",
+   "name": "奥金尼灵魂祭司",
+   "text": "你的恢复效果改为造成等量伤害。",
+   "rarity": "rare",
+   "classes": [
+    "priest"
+   ],
+   "tribe": "undead",
+   "cost": 2,
+   "attack": 3,
+   "health": 1,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "passive",
+     "actions": [
+      {
+       "type": "healing_to_damage"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_tomb_robber",
+   "name": "盗墓贼",
+   "text": "战吼：随机将一张你弃牌堆的牌置入手牌。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "tribe": "undead",
+   "cost": 3,
+   "attack": 3,
+   "health": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "random_card_from_discard",
+       "source": "own",
+       "send": "hand"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_dark_cultist",
+   "name": "黑暗教徒",
+   "text": "腐蚀：获得+2/+2。",
+   "rarity": "common",
+   "classes": [
+    "priest"
+   ],
+   "tribe": "undead",
+   "cost": 3,
+   "attack": 3,
+   "health": 4,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [],
+   "corrupt_upgrade": {
+    "attack": 2,
+    "health": 2
+   }
+  },
+  {
+   "id": "min_v2_banshee",
+   "name": "尖啸女妖",
+   "text": "扰魔。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "undead",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "keywords": [
+    "elusive"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_voidcaller",
+   "name": "空灵召唤者",
+   "text": "亡语：随机召唤一个恶魔。",
+   "rarity": "rare",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "undead",
+   "cost": 4,
+   "attack": 3,
+   "health": 4,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "summon_random_tribe",
+       "tribe": "demon"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_abomination",
+   "name": "憎恶",
+   "text": "嘲讽，亡语：对所有角色造成1点伤害。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "undead",
+   "cost": 4,
+   "attack": 4,
+   "health": 4,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "all_characters"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_bone_drake",
+   "name": "骨龙",
+   "text": "无。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "undead",
+   "cost": 5,
+   "attack": 6,
+   "health": 5,
+   "keywords": [],
+   "effects": []
+  },
+  {
+   "id": "min_v2_sylvanas",
+   "name": "希尔瓦娜斯·风行者",
+   "text": "亡语：获得一个随机敌方随从的控制权。",
+   "rarity": "legendary",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "undead",
+   "cost": 6,
+   "attack": 5,
+   "health": 5,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "control_minion",
+       "target": "random_enemy_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_ambush_lizard",
+   "name": "伏击蜥蜴",
+   "text": "嘲讽。",
+   "rarity": "basic",
+   "classes": [
+    "ranger"
+   ],
+   "tribe": "beast",
+   "cost": 1,
+   "attack": 1,
+   "health": 3,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_dire_wolf",
+   "name": "恐狼前锋",
+   "text": "相邻的友方随从获得+1攻击力。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "beast",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "passive",
+     "actions": [
+      {
+       "type": "adjacent_attack_aura",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_scavenging_hyena",
+   "name": "食腐土狼",
+   "text": "每当一个友方野兽死亡，获得+2/+1。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "beast",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "friendly_beast_died",
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 2,
+       "health": 1,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_iron_tusk",
+   "name": "铁鬃野猪",
+   "text": "践踏。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "beast",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "keywords": [
+    "trample"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_wolf_rider",
+   "name": "狼骑兵",
+   "text": "冲锋。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "beast",
+   "cost": 3,
+   "attack": 3,
+   "health": 1,
+   "keywords": [
+    "charge"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_shadow_panther",
+   "name": "影豹",
+   "text": "突袭。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "tribe": "beast",
+   "cost": 3,
+   "attack": 3,
+   "health": 2,
+   "keywords": [
+    "rush"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_moon_owl",
+   "name": "月枭",
+   "text": "飞行。",
+   "rarity": "common",
+   "classes": [
+    "ranger"
+   ],
+   "tribe": "beast",
+   "cost": 3,
+   "attack": 2,
+   "health": 3,
+   "keywords": [
+    "flying"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_stormhoof",
+   "name": "雷蹄鹿",
+   "text": "风怒。",
+   "rarity": "rare",
+   "classes": [
+    "ranger"
+   ],
+   "tribe": "beast",
+   "cost": 4,
+   "attack": 4,
+   "health": 4,
+   "keywords": [
+    "windfury"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_houndmaster",
+   "name": "驯兽师",
+   "text": "战吼：使一个友方野兽获得+2/+2和嘲讽。",
+   "rarity": "rare",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 4,
+   "attack": 4,
+   "health": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 2,
+       "health": 2,
+       "target": {
+        "scope": "chosen",
+        "filter": "friendly_beast"
+       }
+      },
+      {
+       "type": "gain_keyword",
+       "keyword": "taunt",
+       "target": {
+        "scope": "chosen",
+        "filter": "friendly_beast"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_tundra_rhino",
+   "name": "苔原犀牛",
+   "text": "你的野兽获得冲锋。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "beast",
+   "cost": 5,
+   "attack": 5,
+   "health": 5,
+   "keywords": [
+    "charge"
+   ],
+   "effects": [
+    {
+     "trigger": "passive",
+     "actions": [
+      {
+       "type": "beast_charge_aura"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_savannah_lion",
+   "name": "草原狮",
+   "text": "冲锋，亡语：召唤两只2/2的土狼。",
+   "rarity": "rare",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 6,
+   "attack": 6,
+   "health": 5,
+   "keywords": [
+    "charge"
+   ],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "tok_hyena",
+       "times": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_thorn_bear",
+   "name": "荆棘熊王",
+   "text": "嘲讽，复生。",
+   "rarity": "epic",
+   "classes": [
+    "hunter"
+   ],
+   "tribe": "beast",
+   "cost": 6,
+   "attack": 6,
+   "health": 6,
+   "keywords": [
+    "taunt",
+    "reborn"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_ripple_elemental",
+   "name": "涟漪元素",
+   "text": "无。",
+   "rarity": "basic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "elemental",
+   "cost": 1,
+   "attack": 1,
+   "health": 2,
+   "keywords": [],
+   "effects": []
+  },
+  {
+   "id": "min_v2_slag_elemental",
+   "name": "熔渣元素",
+   "text": "腐蚀：获得+1/+1。",
+   "rarity": "basic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "elemental",
+   "cost": 2,
+   "attack": 2,
+   "health": 1,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [],
+   "corrupt_upgrade": {
+    "attack": 1,
+    "health": 1
+   }
+  },
+  {
+   "id": "min_v2_unbound_elemental",
+   "name": "无羁元素",
+   "text": "每当你施放一个法术，获得+1/+1。",
+   "rarity": "common",
+   "classes": [
+    "shaman"
+   ],
+   "tribe": "elemental",
+   "cost": 2,
+   "attack": 2,
+   "health": 4,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "friendly_spell_cast",
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 1,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_ash_elemental",
+   "name": "灰烬元素",
+   "text": "嘲讽。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "elemental",
+   "cost": 3,
+   "attack": 3,
+   "health": 4,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_glacier_elemental",
+   "name": "冰川元素",
+   "text": "战吼：冻结一个随从。",
+   "rarity": "common",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "elemental",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "freeze",
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_arcane_soul",
+   "name": "奥术之魂",
+   "text": "扰魔。",
+   "rarity": "common",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "elemental",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "keywords": [
+    "elusive"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_breeze_elemental",
+   "name": "微风元素",
+   "text": "无。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "elemental",
+   "cost": 3,
+   "attack": 2,
+   "health": 4,
+   "keywords": [],
+   "effects": []
+  },
+  {
+   "id": "min_v2_water_elemental",
+   "name": "水元素",
+   "text": "战吼：冻结一个敌方随从。",
+   "rarity": "basic",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "elemental",
+   "cost": 4,
+   "attack": 3,
+   "health": 6,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "freeze",
+       "target": {
+        "scope": "chosen",
+        "filter": "enemy_minion"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_thunder_elemental",
+   "name": "雷暴元素",
+   "text": "扰魔。",
+   "rarity": "rare",
+   "classes": [
+    "shaman"
+   ],
+   "tribe": "elemental",
+   "cost": 4,
+   "attack": 3,
+   "health": 5,
+   "keywords": [
+    "elusive"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_magma_rager",
+   "name": "岩浆暴怒者",
+   "text": "践踏。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "elemental",
+   "cost": 5,
+   "attack": 5,
+   "health": 5,
+   "keywords": [
+    "trample"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_baron_geddon",
+   "name": "迦顿男爵",
+   "text": "在你的回合结束时，对所有其他随从造成1点伤害。",
+   "rarity": "legendary",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "elemental",
+   "cost": 6,
+   "attack": 6,
+   "health": 6,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "own_turn_ended",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "all_other_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_glacier_colossus",
+   "name": "冰川巨像",
+   "text": "复生。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "elemental",
+   "cost": 7,
+   "attack": 6,
+   "health": 8,
+   "keywords": [
+    "reborn"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_flame_imp",
+   "name": "烈焰小鬼",
+   "text": "战吼：对你的英雄造成3点伤害。",
+   "rarity": "basic",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 1,
+   "attack": 3,
+   "health": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_demon_seed",
+   "name": "恶魔之种",
+   "text": "腐蚀：获得+2/+2。",
+   "rarity": "basic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "demon",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [],
+   "corrupt_upgrade": {
+    "attack": 2,
+    "health": 2
+   }
+  },
+  {
+   "id": "min_v2_succubus",
+   "name": "魅魔",
+   "text": "战吼：随机弃一张牌。",
+   "rarity": "common",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 2,
+   "attack": 4,
+   "health": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "discard",
+       "value": 1,
+       "random": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_voidwalker",
+   "name": "虚空行者",
+   "text": "嘲讽。",
+   "rarity": "basic",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 3,
+   "attack": 2,
+   "health": 4,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_fel_imp",
+   "name": "邪能小鬼",
+   "text": "腐蚀：获得+2/+1。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "demon",
+   "cost": 3,
+   "attack": 2,
+   "health": 3,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [],
+   "corrupt_upgrade": {
+    "attack": 2,
+    "health": 1
+   }
+  },
+  {
+   "id": "min_v2_shadow_imp",
+   "name": "暗影小鬼",
+   "text": "突袭。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "tribe": "demon",
+   "cost": 3,
+   "attack": 3,
+   "health": 2,
+   "keywords": [
+    "rush"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_doomguard",
+   "name": "末日守卫",
+   "text": "冲锋。",
+   "rarity": "rare",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 4,
+   "attack": 5,
+   "health": 4,
+   "keywords": [
+    "charge"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_soul_golem",
+   "name": "灵魂魔像",
+   "text": "复生。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "demon",
+   "cost": 4,
+   "attack": 3,
+   "health": 6,
+   "keywords": [
+    "reborn"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_dread_infernal",
+   "name": "恐惧地狱火",
+   "text": "战吼：对所有其他角色造成1点伤害。",
+   "rarity": "common",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 5,
+   "attack": 6,
+   "health": 6,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "all_other_characters"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_fel_reaver",
+   "name": "魔能机甲",
+   "text": "无。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "demon",
+   "cost": 6,
+   "attack": 8,
+   "health": 8,
+   "keywords": [],
+   "effects": []
+  },
+  {
+   "id": "min_v2_destroyer_demon",
+   "name": "破坏魔",
+   "text": "践踏。",
+   "rarity": "rare",
+   "classes": [
+    "warlock"
+   ],
+   "tribe": "demon",
+   "cost": 6,
+   "attack": 6,
+   "health": 6,
+   "keywords": [
+    "trample"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_chaos_lord",
+   "name": "混沌魔王",
+   "text": "扰魔。",
+   "rarity": "epic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "demon",
+   "cost": 7,
+   "attack": 7,
+   "health": 8,
+   "keywords": [
+    "elusive"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_slitherspear",
+   "name": "滑矛斥候",
+   "text": "腐蚀：获得+1生命。",
+   "rarity": "basic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 1,
+   "attack": 2,
+   "health": 1,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [],
+   "corrupt_upgrade": {
+    "attack": 0,
+    "health": 1
+   }
+  },
+  {
+   "id": "min_v2_scout_naga",
+   "name": "怒鳞侍从",
+   "text": "亡语：抽一张牌。",
+   "rarity": "basic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 2,
+   "attack": 2,
+   "health": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "draw",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_coil_guard",
+   "name": "盘牙卫兵",
+   "text": "嘲讽。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 2,
+   "attack": 2,
+   "health": 3,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_tide_priest",
+   "name": "海潮祭司",
+   "text": "战吼：恢复你的英雄3点生命。腐蚀：改为恢复6点生命。",
+   "rarity": "common",
+   "classes": [
+    "priest"
+   ],
+   "tribe": "naga",
+   "cost": 3,
+   "attack": 3,
+   "health": 3,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "heal",
+       "value": 6,
+       "target": "own_hero"
+      }
+     ],
+     "condition": {
+      "type": "card_corrupted"
+     },
+     "else_actions": [
+      {
+       "type": "heal",
+       "value": 3,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_coral_behemoth",
+   "name": "珊瑚巨兽",
+   "text": "嘲讽。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 3,
+   "attack": 2,
+   "health": 5,
+   "keywords": [
+    "taunt"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_serpent_gorgon",
+   "name": "蛇发女妖",
+   "text": "亡语：冻结随机一个敌方随从。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 3,
+   "attack": 3,
+   "health": 4,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "freeze",
+       "target": "random_enemy_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_sea_singer",
+   "name": "海歌者",
+   "text": "无。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 3,
+   "attack": 2,
+   "health": 4,
+   "keywords": [],
+   "effects": []
+  },
+  {
+   "id": "min_v2_waterspeaker",
+   "name": "潮汐水语者",
+   "text": "战吼：使一个友方随从获得复生。",
+   "rarity": "rare",
+   "classes": [
+    "priest"
+   ],
+   "tribe": "naga",
+   "cost": 4,
+   "attack": 3,
+   "health": 5,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "gain_keyword",
+       "keyword": "reborn",
+       "target": "chosen_friendly_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_darkscale_assassin",
+   "name": "暗鳞刺客",
+   "text": "突袭。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "tribe": "naga",
+   "cost": 4,
+   "attack": 2,
+   "health": 1,
+   "keywords": [
+    "rush"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_deep_diviner",
+   "name": "深海占卜者",
+   "text": "战吼：发现一张法术牌。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 4,
+   "attack": 3,
+   "health": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "discover",
+       "pool": {
+        "source": "collectible",
+        "filter": {
+         "type": "spell"
+        }
+       },
+       "send": "hand"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_illusion_spy",
+   "name": "幻鳞密探",
+   "text": "腐蚀：获得+3/+3和扰魔。",
+   "rarity": "rare",
+   "classes": [
+    "rogue"
+   ],
+   "tribe": "naga",
+   "cost": 4,
+   "attack": 3,
+   "health": 3,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [],
+   "corrupt_upgrade": {
+    "attack": 3,
+    "health": 3,
+    "keyword": "elusive"
+   }
+  },
+  {
+   "id": "min_v2_naga_siren",
+   "name": "娜迦海妖",
+   "text": "战吼：使你的其他随从获得+1攻击力。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 5,
+   "attack": 4,
+   "health": 6,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 1,
+       "health": 0,
+       "target": "all_other_friendly_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "min_v2_sea_witch",
+   "name": "风暴海巫",
+   "text": "风怒。",
+   "rarity": "rare",
+   "classes": [
+    "mage"
+   ],
+   "tribe": "naga",
+   "cost": 5,
+   "attack": 4,
+   "health": 5,
+   "keywords": [
+    "windfury"
+   ],
+   "effects": []
+  },
+  {
+   "id": "min_v2_coil_warlord",
+   "name": "盘牙督军",
+   "text": "无。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 6,
+   "attack": 5,
+   "health": 7,
+   "keywords": [],
+   "effects": []
+  },
+  {
+   "id": "min_v2_tide_empress",
+   "name": "潮汐女皇",
+   "text": "扰魔。",
+   "rarity": "epic",
+   "classes": [
+    "neutral"
+   ],
+   "tribe": "naga",
+   "cost": 7,
+   "attack": 6,
+   "health": 8,
+   "keywords": [
+    "elusive"
+   ],
+   "effects": []
+  }
+ ],
+ "spells": [
+  {
+   "id": "spl_hunhuo_dianran",
+   "name": "魂火点燃",
+   "text": "抉择：召唤一个1/1的魂种；或抽一张牌。",
+   "rarity": "basic",
+   "classes": [
+    "warlock"
+   ],
+   "school": "shadow",
+   "cost": 1,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "options": [
+        {
+         "type": "summon",
+         "token": "hunzhong",
+         "times": 1
+        },
+        {
+         "type": "draw",
+         "value": 1
+        }
+       ],
+       "option_labels": [
+        "召唤一个 1/1 的魂种",
+        "抽一张牌"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_huoxing",
+   "name": "火星",
+   "text": "造成1点伤害，若你本回合已使用过技能，则改为造成2点伤害。",
+   "rarity": "basic",
+   "classes": [
+    "mage"
+   ],
+   "school": "fire",
+   "cost": 1,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "condition": {
+      "type": "used_hero_power_this_turn"
+     },
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      }
+     ],
+     "else_actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shaoshi_xiuxi",
+   "name": "稍事休息",
+   "text": "你接下来的两个回合不能造成伤害，随后你的英雄获得法术伤害+1。",
+   "rarity": "rare",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 1,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage_restriction",
+       "duration": "own_next_2_turns"
+      },
+      {
+       "type": "spell_damage_aura",
+       "target": "own_hero",
+       "value": 1,
+       "after_restriction": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_liangbai_jushang",
+   "name": "两败俱伤",
+   "text": "抉择：你失去1点杀币上限，然后对手弃2张牌（对手自选）；或你弃2张牌，然后对手失去1枚杀币（对手当前杀币为0时无效）。",
+   "rarity": "epic",
+   "classes": [
+    "warlock",
+    "druid"
+   ],
+   "school": "fel",
+   "cost": 1,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "options": [
+        [
+         {
+          "type": "reduce_coin_cap",
+          "value": 1
+         },
+         {
+          "type": "discard",
+          "value": 2,
+          "chooser": "opponent",
+          "chosen_by_player": true
+         }
+        ],
+        [
+         {
+          "type": "discard",
+          "value": 2,
+          "chooser": "self",
+          "chosen_by_player": true,
+          "after_discard": [
+           {
+            "type": "reduce_coins",
+            "target": "opponent",
+            "value": 1,
+            "fail_if_zero": true
+           }
+          ]
+         }
+        ]
+       ],
+       "option_labels": [
+        "失去 1 点杀币上限，然后对手自选弃掉两张牌",
+        "自选弃掉两张牌，然后对手失去 1 枚杀币"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_yexing_huhuan",
+   "name": "野性呼唤",
+   "text": "抉择：本回合你的英雄获得+1攻击力；或召唤一只1/1的狼。",
+   "rarity": "basic",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 1,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "options": [
+        {
+         "type": "hero_attack_buff",
+         "value": 1,
+         "duration": "this_turn"
+        },
+        {
+         "type": "summon",
+         "token": "wolf",
+         "times": 1
+        }
+       ],
+       "option_labels": [
+        "本回合你的英雄获得 +1 攻击力",
+        "召唤一只 1/1 的狼"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shenyuanzhihuo",
+   "name": "深渊之火",
+   "text": "造成2点伤害，对你的英雄造成1点伤害。",
+   "rarity": "basic",
+   "classes": [
+    "warlock"
+   ],
+   "school": "fel",
+   "cost": 1,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      },
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_kuaisu_sheji",
+   "name": "快速射击",
+   "text": "造成1点伤害。",
+   "rarity": "basic",
+   "classes": [
+    "hunter"
+   ],
+   "school": "arcane",
+   "cost": 1,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_huohua",
+   "name": "火花",
+   "text": "造成1点伤害，若你本回合造成过法术伤害，则改为造成2点伤害。",
+   "rarity": "basic",
+   "classes": [
+    "mage"
+   ],
+   "school": "fire",
+   "cost": 1,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "condition": {
+      "type": "dealt_spell_damage_this_turn"
+     },
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      }
+     ],
+     "else_actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_yinhun_zhou",
+   "name": "引魂咒",
+   "text": "召唤一个1/1的魂种，获得至多1枚临时杀币，普通与临时杀币合计不超过当前上限。",
+   "rarity": "basic",
+   "classes": [
+    "warlock"
+   ],
+   "school": "shadow",
+   "cost": 2,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "hunzhong",
+       "times": 1
+      },
+      {
+       "type": "gain_coin",
+       "kind": "temp",
+       "value": 1,
+       "cap_rule": "strict_no_overflow"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_lieyan_kuosan",
+   "name": "烈焰扩散",
+   "text": "对所有随从造成1点伤害，抽一张牌。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "school": "fire",
+   "cost": 2,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "all_minions"
+      },
+      {
+       "type": "draw",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_kuisi",
+   "name": "窥伺",
+   "text": "你对手在下个回合中每使用一张牌，便将那张牌的镜像置入你的手牌。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 2,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "aura_until_next_turn",
+       "effect": {
+        "trigger": "opponent_play_card",
+        "actions": [
+         {
+          "type": "add_mirror_to_hand",
+          "target": "opponent_played_card",
+          "keep_cost": true,
+          "reveal": true
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_lunhui_yehuo",
+   "name": "轮回业火",
+   "text": "对所有随从造成3点伤害，将被消灭的随从以1点生命复活在原站位（不触发战吼和亡语）。",
+   "rarity": "epic",
+   "classes": [
+    "mage"
+   ],
+   "school": "fire",
+   "cost": 2,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "reincarnation_fire",
+       "value": 3,
+       "target": "all_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shouxing_jifa",
+   "name": "兽性激发",
+   "text": "抉择：使一个随从获得+2攻击力；或使一个随从获得+2生命值。",
+   "rarity": "common",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 2,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "options": [
+        {
+         "type": "buff",
+         "attack": 2,
+         "health": 0,
+         "target": "chosen_minion"
+        },
+        {
+         "type": "buff",
+         "attack": 0,
+         "health": 2,
+         "target": "chosen_minion"
+        }
+       ],
+       "option_labels": [
+        "使目标随从获得 +2 攻击力",
+        "使目标随从获得 +2 生命值"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_xueqi",
+   "name": "血契",
+   "text": "抽两张牌，对你的英雄造成2点伤害。",
+   "rarity": "common",
+   "classes": [
+    "warlock"
+   ],
+   "school": "fel",
+   "cost": 2,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "draw",
+       "value": 2
+      },
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_duochong_sheji",
+   "name": "多重射击",
+   "text": "随机造成3点伤害，分配到两个敌方随从；目标不足时不重复分配。",
+   "rarity": "common",
+   "classes": [
+    "hunter"
+   ],
+   "school": "fire",
+   "cost": 2,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "missiles",
+       "target": "self",
+       "hits": 3,
+       "distinct_targets": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_huoyan_chongji",
+   "name": "火焰冲击",
+   "text": "造成3点伤害。",
+   "rarity": "common",
+   "classes": [
+    "mage"
+   ],
+   "school": "fire",
+   "cost": 2,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_diyu_gonglu",
+   "name": "地狱公路",
+   "text": "对一个随从及其正对面的随从造成5点伤害，如果这个随从处在战场正中间，还会对敌方英雄造成5点伤害。",
+   "rarity": "epic",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 2,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "road_damage",
+       "target": "chosen_minion",
+       "value": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_hunzhong_baofa",
+   "name": "魂种爆发",
+   "text": "召唤一个1/1的魂种，对所有敌方随从造成1点伤害。",
+   "rarity": "common",
+   "classes": [
+    "warlock"
+   ],
+   "school": "shadow",
+   "cost": 3,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "hunzhong",
+       "times": 1
+      },
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_yanbao_liexi",
+   "name": "炎爆裂隙",
+   "text": "造成4点伤害，若目标随从死亡，则对相邻随从造成2点伤害。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "school": "fire",
+   "cost": 3,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "explosion_rift",
+       "value": 4,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_beige",
+   "name": "悲歌",
+   "text": "使一个随从的攻击力变为0，并冻结该随从。",
+   "rarity": "rare",
+   "classes": [
+    "mage"
+   ],
+   "school": "frost",
+   "cost": 3,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "set_stat",
+       "stat": "attack",
+       "value": 0,
+       "target": "chosen_minion",
+       "duration": "permanent",
+       "overridable": true
+      },
+      {
+       "type": "freeze",
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_huangye_paoxiao",
+   "name": "荒野咆哮",
+   "text": "抉择：对所有敌方随从造成1点伤害；或召唤两只1/1的狼。",
+   "rarity": "common",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 3,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "options": [
+        {
+         "type": "damage",
+         "value": 1,
+         "target": "all_enemy_minions"
+        },
+        {
+         "type": "summon",
+         "token": "wolf",
+         "times": 2
+        }
+       ],
+       "option_labels": [
+        "对所有敌方随从造成 1 点伤害",
+        "召唤两只 1/1 的狼"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_linghun_ranshao",
+   "name": "灵魂燃烧",
+   "text": "造成3点伤害，若你控制恶魔，则改为造成4点伤害。",
+   "rarity": "common",
+   "classes": [
+    "warlock"
+   ],
+   "school": "fel",
+   "cost": 3,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "condition": {
+      "type": "controls_tribe",
+      "tribe": "demon"
+     },
+     "actions": [
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen"
+      }
+     ],
+     "else_actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_miaozhun_sheji",
+   "name": "瞄准射击",
+   "text": "造成4点伤害。",
+   "rarity": "common",
+   "classes": [
+    "hunter"
+   ],
+   "school": "arcane",
+   "cost": 3,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_lieyan_fengbao",
+   "name": "烈焰风暴",
+   "text": "对所有敌方随从造成2点伤害。",
+   "rarity": "common",
+   "classes": [
+    "mage"
+   ],
+   "school": "fire",
+   "cost": 3,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_juhun_shu",
+   "name": "聚魂术",
+   "text": "抉择：召唤两个1/1的魂种；或召唤一个魂种并抽两张牌。",
+   "rarity": "rare",
+   "classes": [
+    "warlock"
+   ],
+   "school": "shadow",
+   "cost": 4,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "options": [
+        {
+         "type": "summon",
+         "token": "hunzhong",
+         "times": 2
+        },
+        [
+         {
+          "type": "summon",
+          "token": "hunzhong",
+          "times": 1
+         },
+         {
+          "type": "draw",
+          "value": 2
+         }
+        ]
+       ],
+       "option_labels": [
+        "召唤两个 1/1 的魂种",
+        "召唤一个 1/1 的魂种，再抽两张牌"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_julangdeenci",
+   "name": "巨狼的恩赐",
+   "text": "抉择：召唤一只4/4并具有冲锋的狼；或召唤两只3/2并具有突袭的狼。",
+   "rarity": "rare",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 4,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "options": [
+        {
+         "type": "summon",
+         "token": "wolf_4_4_charge",
+         "times": 1
+        },
+        {
+         "type": "summon",
+         "token": "wolf_3_2_rush",
+         "times": 2
+        }
+       ],
+       "option_labels": [
+        "召唤一只具有冲锋的 4/4 狼",
+        "召唤两只具有突袭的 3/2 狼"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_baishou_benteng",
+   "name": "百兽奔腾",
+   "text": "抉择：召唤三只2/2的狼；或召唤一只6/6的巨狼。",
+   "rarity": "rare",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 4,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "options": [
+        {
+         "type": "summon",
+         "token": "wolf_2_2",
+         "times": 3
+        },
+        {
+         "type": "summon",
+         "token": "giant_wolf_6_6",
+         "times": 1
+        }
+       ],
+       "option_labels": [
+        "召唤三只 2/2 的狼",
+        "召唤一只 6/6 的巨狼"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shenyuan_baofa",
+   "name": "深渊爆发",
+   "text": "对所有敌方随从造成3点伤害，对你的英雄造成2点伤害。",
+   "rarity": "rare",
+   "classes": [
+    "warlock"
+   ],
+   "school": "fel",
+   "cost": 4,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "all_enemy_minions"
+      },
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shalu_mingling",
+   "name": "杀戮命令",
+   "text": "造成3点伤害，若你控制野兽，则改为造成5点伤害。",
+   "rarity": "rare",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 4,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "condition": {
+      "type": "controls_tribe",
+      "tribe": "beast"
+     },
+     "actions": [
+      {
+       "type": "damage",
+       "value": 5,
+       "target": "chosen"
+      }
+     ],
+     "else_actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_yanbao",
+   "name": "炎爆",
+   "text": "造成5点伤害。",
+   "rarity": "rare",
+   "classes": [
+    "mage"
+   ],
+   "school": "fire",
+   "cost": 4,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 5,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_jiujing_kaoyan",
+   "name": "酒精考验",
+   "text": "将一个随从的攻击力和生命值翻倍，然后对其造成5点伤害。",
+   "rarity": "rare",
+   "classes": [
+    "neutral"
+   ],
+   "school": "nature",
+   "cost": 5,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "double_stats",
+       "target": "chosen_minion"
+      },
+      {
+       "type": "damage",
+       "value": 5,
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shouhun_juexing",
+   "name": "兽魂觉醒",
+   "text": "本回合你的下一个抉择改为“同时获得两项效果”。",
+   "rarity": "epic",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 5,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_mode_upgrade",
+       "mode": "do_both_simultaneous",
+       "scope": "this_turn_next"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_emmo_qiyue",
+   "name": "恶魔契约",
+   "text": "召唤一个5/5的恶魔，对你的英雄造成5点伤害。",
+   "rarity": "epic",
+   "classes": [
+    "warlock"
+   ],
+   "school": "fel",
+   "cost": 5,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "demon_5_5",
+       "times": 1
+      },
+      {
+       "type": "damage",
+       "value": 5,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_kuangye_nuhuo",
+   "name": "狂野怒火",
+   "text": "本回合你的英雄获得+3攻击力。",
+   "rarity": "epic",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 5,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "hero_attack_buff",
+       "value": 3,
+       "duration": "this_turn"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_huoyan_zhiyu",
+   "name": "火焰之雨",
+   "text": "随机造成8点伤害，分配到所有敌方随从；目标不足时不重复分配。",
+   "rarity": "epic",
+   "classes": [
+    "mage"
+   ],
+   "school": "fire",
+   "cost": 5,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "missiles",
+       "hits": 8,
+       "distinct_targets": 7,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_huangye_zhinu",
+   "name": "荒野之怒",
+   "text": "抉择：对所有敌方随从造成3点伤害；或召唤四只2/2的狼。",
+   "rarity": "epic",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 6,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "options": [
+        {
+         "type": "damage",
+         "value": 3,
+         "target": "all_enemy_minions"
+        },
+        {
+         "type": "summon",
+         "token": "wolf_2_2",
+         "times": 4
+        }
+       ],
+       "option_labels": [
+        "对所有敌方随从造成 3 点伤害",
+        "召唤四只 2/2 的狼"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shenyuan_jianglin",
+   "name": "深渊降临",
+   "text": "召唤三个3/3的恶魔，对你的英雄造成3点伤害。",
+   "rarity": "epic",
+   "classes": [
+    "warlock"
+   ],
+   "school": "fel",
+   "cost": 6,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "demon_3_3",
+       "times": 3
+      },
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shouqun_zhinu",
+   "name": "兽群之怒",
+   "text": "召唤三只随机野兽。",
+   "rarity": "epic",
+   "classes": [
+    "hunter"
+   ],
+   "school": "nature",
+   "cost": 6,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "random_beast",
+       "times": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_mori_lieyan",
+   "name": "末日烈焰",
+   "text": "对所有敌方随从造成5点伤害。",
+   "rarity": "epic",
+   "classes": [
+    "mage"
+   ],
+   "school": "fire",
+   "cost": 6,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 5,
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_tiesi_yisheng",
+   "name": "屉死一生",
+   "text": "回复你所有生命值，你上个回合受到的伤害转移给对方。",
+   "rarity": "legendary",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 9,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "heal_full",
+       "target": "own_hero"
+      },
+      {
+       "type": "reflect_damage",
+       "source": "damage_taken_last_turn",
+       "target": "opponent_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_aoshu_chongji",
+   "name": "奥术冲击",
+   "text": "造成2点伤害。",
+   "rarity": "basic",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_aoshu_feidan",
+   "name": "奥术飞弹",
+   "text": "造成3点伤害，随机分配到所有敌人。",
+   "rarity": "basic",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "missiles",
+       "target": "self",
+       "hits": 3,
+       "heroes": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_huanxing",
+   "name": "唤醒",
+   "text": "将随机法师法术牌置满你的手牌，回合结束时将其余弃掉。",
+   "rarity": "epic",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "generate_pool",
+       "target": "self",
+       "class_id": "mage",
+       "card_type": "spell",
+       "fill_hand": true,
+       "expires": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_mobao_shu",
+   "name": "魔爆术",
+   "text": "对所有敌方随从造成1点伤害。",
+   "rarity": "basic",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_yuangu_mituan",
+   "name": "远古谜团",
+   "text": "从你的牌库中抽一张奥秘。",
+   "rarity": "common",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "draw_filtered",
+       "target": "self",
+       "keyword": "secret"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_buwending_chuansongmen",
+   "name": "不稳定传送门",
+   "text": "随机将一个随从置入手牌，其费用减少3点。",
+   "rarity": "rare",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "generate_pool",
+       "target": "self",
+       "card_type": "minion",
+       "count": 1,
+       "cost_delta": -3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_aoshu_qianghua",
+   "name": "奥术强化",
+   "text": "你下一个法术的费用减少2点。",
+   "rarity": "common",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "spell_discount",
+       "target": "self",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_zhoushu_hongliu",
+   "name": "咒术洪流",
+   "text": "你的牌库中法术的费用减少1点。",
+   "rarity": "rare",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "deck_spell_discount",
+       "target": "self",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_aoshu_zhihui",
+   "name": "奥术智慧",
+   "text": "抽两张牌。",
+   "rarity": "basic",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "draw",
+       "value": 2,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_jingxiang_shiti",
+   "name": "镜像实体",
+   "text": "奥秘：当对手打出一个随从时，召唤该随从的镜像。",
+   "rarity": "rare",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 3,
+   "keywords": [
+    "secret"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "mirror_minion",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_fashu_gongming",
+   "name": "法术共鸣",
+   "text": "奥秘：当对手施放一个法术时，将该法术的镜像置入手牌。",
+   "rarity": "rare",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 3,
+   "keywords": [
+    "secret"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "mirror_spell",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_fashu_fanzhi",
+   "name": "法术反制",
+   "text": "奥秘：当对手施放一个法术时，反制该法术。",
+   "rarity": "rare",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 3,
+   "keywords": [
+    "secret"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "counter_spell",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_bianxing_shu",
+   "name": "变形术",
+   "text": "将一个随从变成一个1/1的绵羊。",
+   "rarity": "basic",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 4,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "transform_minion",
+       "target": "chosen_minion",
+       "token": "tok_mianyang"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_fali_suxing",
+   "name": "法力塑形",
+   "text": "发现一张你牌库中的法术。",
+   "rarity": "epic",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 5,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "discover",
+       "pool": {
+        "source": "own_deck",
+        "filter": {
+         "type": "spell"
+        }
+       },
+       "send": "hand",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_dafashi_kuizeng",
+   "name": "大法师的馈赠",
+   "text": "随机将5张法师法术置入手牌，其费用为0。",
+   "rarity": "legendary",
+   "school": "arcane",
+   "classes": [
+    "mage"
+   ],
+   "cost": 6,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "generate_pool",
+       "target": "self",
+       "class_id": "mage",
+       "card_type": "spell",
+       "count": 5,
+       "set_cost": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shuangchong_huohua",
+   "name": "双重火花",
+   "text": "双生法术：造成3点伤害。",
+   "rarity": "common",
+   "school": "fire",
+   "classes": [
+    "mage"
+   ],
+   "cost": 3,
+   "keywords": [
+    "twinspell"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "chosen"
+      },
+      {
+       "type": "twin_spell",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_huoqiu_shu",
+   "name": "火球术",
+   "text": "造成6点伤害。",
+   "rarity": "basic",
+   "school": "fire",
+   "classes": [
+    "mage"
+   ],
+   "cost": 4,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 6,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_diyu_lieyan",
+   "name": "地狱烈焰",
+   "text": "对所有角色造成3点伤害。",
+   "rarity": "basic",
+   "school": "fire",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 4,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "all_characters"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_huoyanzhidi_chuansongmen",
+   "name": "火焰之地传送门",
+   "text": "造成5点伤害，召唤一个5/5的元素。",
+   "rarity": "rare",
+   "school": "fire",
+   "classes": [
+    "mage"
+   ],
+   "cost": 5,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 5,
+       "target": "chosen"
+      },
+      {
+       "type": "summon",
+       "token": "tok_huoyan_yuansu",
+       "times": 1,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_bingqiang_shu",
+   "name": "冰枪术",
+   "text": "造成1点伤害。若目标已被冻结，改为造成4点伤害。",
+   "rarity": "basic",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "condition": {
+      "type": "chosen_frozen"
+     },
+     "actions": [
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen"
+      }
+     ],
+     "else_actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_hanbing_chupeng",
+   "name": "寒冰触碰",
+   "text": "冻结一个随从。若其已被冻结，改为抽一张牌。",
+   "rarity": "basic",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "condition": {
+      "type": "chosen_frozen"
+     },
+     "actions": [
+      {
+       "type": "draw",
+       "value": 1,
+       "target": "self"
+      }
+     ],
+     "else_actions": [
+      {
+       "type": "freeze",
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_hanbing_jian",
+   "name": "寒冰箭",
+   "text": "造成3点伤害，冻结该角色。",
+   "rarity": "basic",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "chosen"
+      },
+      {
+       "type": "freeze",
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shuangzhi_xinxing",
+   "name": "霜之新星",
+   "text": "冻结所有敌方随从。",
+   "rarity": "basic",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "freeze",
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_bingshuang_xianjing",
+   "name": "冰霜陷阱",
+   "text": "奥秘：当一个敌方随从攻击你的英雄时，冻结该随从，抽一张牌。",
+   "rarity": "rare",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 2,
+   "keywords": [
+    "secret"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "freeze_attacker",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_hanbing_kelong",
+   "name": "寒冰克隆",
+   "text": "奥秘：当一个友方随从被攻击时，将其镜像置入手牌。",
+   "rarity": "common",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 2,
+   "keywords": [
+    "secret"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "mirror_defender",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_bingzhui_shu",
+   "name": "冰锥术",
+   "text": "造成2点伤害，冻结目标及相邻的随从。",
+   "rarity": "common",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "freeze_neighbors",
+       "target": "chosen_minion"
+      },
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_hanbing_huti",
+   "name": "寒冰护体",
+   "text": "奥秘：当你的英雄受到攻击时，获得8点护甲。",
+   "rarity": "rare",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 3,
+   "keywords": [
+    "secret"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "hero_armor",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_jisu_lengdong",
+   "name": "急速冷冻",
+   "text": "消灭一个被冻结的随从。",
+   "rarity": "common",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": {
+        "scope": "chosen",
+        "filter": "frozen_minion"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_suibing_daji",
+   "name": "碎冰打击",
+   "text": "消灭一个被冻结的随从。若目标死亡，抽一张牌。",
+   "rarity": "rare",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": {
+        "scope": "chosen",
+        "filter": "frozen_minion"
+       }
+      },
+      {
+       "type": "draw_on_kill",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_bingchuan_bengta",
+   "name": "冰川崩塌",
+   "text": "冻结所有敌方随从。",
+   "rarity": "rare",
+   "school": "frost",
+   "classes": [
+    "neutral"
+   ],
+   "cost": 4,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "freeze",
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_jihan_tuxi",
+   "name": "极寒吐息",
+   "text": "造成4点伤害，冻结该随从及相邻随从。",
+   "rarity": "rare",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 5,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "freeze_neighbors",
+       "target": "chosen_minion"
+      },
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_baofengxue",
+   "name": "暴风雪",
+   "text": "对所有敌方随从造成2点伤害，冻结这些随从。",
+   "rarity": "rare",
+   "school": "frost",
+   "classes": [
+    "mage"
+   ],
+   "cost": 6,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "all_enemy_minions"
+      },
+      {
+       "type": "freeze",
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shengguang_shanxian",
+   "name": "圣光闪现",
+   "text": "恢复2点生命。",
+   "rarity": "basic",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "heal",
+       "value": 2,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shensheng_chengji",
+   "name": "神圣惩击",
+   "text": "造成2点伤害。",
+   "rarity": "basic",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_zhenyanshu_dun",
+   "name": "真言术：盾",
+   "text": "使一个随从获得+2生命，抽一张牌。",
+   "rarity": "basic",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 0,
+       "health": 2,
+       "target": "chosen_minion"
+      },
+      {
+       "type": "draw",
+       "value": 1,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_fusu",
+   "name": "复苏",
+   "text": "恢复3点生命。",
+   "rarity": "common",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "heal",
+       "value": 3,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_chanhui",
+   "name": "忏悔",
+   "text": "奥秘：当一个敌方随从入场时，将其攻击力变为1。",
+   "rarity": "rare",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 1,
+   "keywords": [
+    "secret"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "reduce_entering_attack",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shengguang_shu",
+   "name": "圣光术",
+   "text": "恢复6点生命。",
+   "rarity": "basic",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "heal",
+       "value": 6,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_guangming_zhici",
+   "name": "光明之赐",
+   "text": "使一个随从获得+2/+2。",
+   "rarity": "common",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 2,
+       "health": 2,
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_xinling_zhenbao",
+   "name": "心灵震爆",
+   "text": "对敌方英雄造成5点伤害。",
+   "rarity": "basic",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 5,
+       "target": "enemy_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_zhiliao_daoyan",
+   "name": "治疗祷言",
+   "text": "恢复你的英雄6点生命。",
+   "rarity": "rare",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "heal",
+       "value": 6,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shensheng_zanmeishi",
+   "name": "神圣赞美诗",
+   "text": "恢复所有友方角色3点生命。",
+   "rarity": "common",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "heal",
+       "value": 3,
+       "target": "all_friendly_characters"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_zhiliao_zhihuan",
+   "name": "治疗之环",
+   "text": "恢复所有友方随从6点生命。",
+   "rarity": "rare",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 4,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "heal",
+       "value": 6,
+       "target": "all_friendly_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shensheng_zhihuo",
+   "name": "神圣之火",
+   "text": "造成5点伤害，恢复你的英雄5点生命。",
+   "rarity": "epic",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 5,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 5,
+       "target": "chosen"
+      },
+      {
+       "type": "heal",
+       "value": 5,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shengguang_xinxing",
+   "name": "圣光新星",
+   "text": "对所有敌方随从造成2点伤害，恢复你的英雄2点生命。",
+   "rarity": "rare",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 5,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "all_enemy_minions"
+      },
+      {
+       "type": "heal",
+       "value": 2,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shengshui",
+   "name": "圣水",
+   "text": "造成4点伤害，恢复你的英雄4点生命。",
+   "rarity": "epic",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 6,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen"
+      },
+      {
+       "type": "heal",
+       "value": 4,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shensheng_fennu",
+   "name": "神圣愤怒",
+   "text": "抽一张牌，造成等同于其费用的伤害。",
+   "rarity": "epic",
+   "school": "holy",
+   "classes": [
+    "priest"
+   ],
+   "cost": 8,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "draw",
+       "value": 1,
+       "target": "self"
+      },
+      {
+       "type": "damage_drawn_cost",
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shouqun_shouhu",
+   "name": "兽群守护",
+   "text": "奥秘：当你的英雄受到攻击时，召唤一只2/3并具有嘲讽的熊。",
+   "rarity": "rare",
+   "school": "nature",
+   "classes": [
+    "hunter"
+   ],
+   "cost": 2,
+   "keywords": [
+    "secret"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "summon_guardian",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shuangchong_shouxing",
+   "name": "双重兽性",
+   "text": "双生法术：使一个友方野兽获得+2/+2。",
+   "rarity": "common",
+   "school": "nature",
+   "classes": [
+    "hunter"
+   ],
+   "cost": 2,
+   "keywords": [
+    "twinspell"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 2,
+       "health": 2,
+       "target": {
+        "scope": "chosen",
+        "filter": "friendly_beast"
+       }
+      },
+      {
+       "type": "twin_spell",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_huangye_shoulie",
+   "name": "荒野狩猎",
+   "text": "支线任务：在本回合使用3张牌。奖励：抽两张牌。",
+   "rarity": "rare",
+   "school": "nature",
+   "classes": [
+    "hunter"
+   ],
+   "cost": 2,
+   "keywords": [
+    "sidequest"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "hunt_this_turn",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_diaoling_bozhong",
+   "name": "凋零播种",
+   "text": "将两张“腐蚀之种”洗入你的牌库。",
+   "rarity": "rare",
+   "school": "shadow",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "shuffle_named",
+       "target": "self",
+       "card": "spl_fushi_zhizhong",
+       "count": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_siwang_chanrao",
+   "name": "死亡缠绕",
+   "text": "造成1点伤害，若击杀则抽一张牌。",
+   "rarity": "basic",
+   "school": "shadow",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "chosen"
+      },
+      {
+       "type": "draw_on_kill",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_fushi_shu",
+   "name": "腐蚀术",
+   "text": "对一个随从造成2点伤害。腐蚀：改为造成4点伤害。",
+   "rarity": "common",
+   "school": "shadow",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 1,
+   "keywords": [
+    "corrupt"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "condition": {
+      "type": "card_corrupted"
+     },
+     "actions": [
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen_minion"
+      }
+     ],
+     "else_actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_anying_jian",
+   "name": "暗影箭",
+   "text": "造成4点伤害。",
+   "rarity": "basic",
+   "school": "shadow",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_xiqu_shengming",
+   "name": "吸取生命",
+   "text": "造成2点伤害，恢复你的英雄2点生命。",
+   "rarity": "common",
+   "school": "shadow",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      },
+      {
+       "type": "heal",
+       "value": 2,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_anying_daji",
+   "name": "暗影打击",
+   "text": "造成3点伤害。",
+   "rarity": "common",
+   "school": "shadow",
+   "classes": [
+    "rogue"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_chenmo_yiji",
+   "name": "沉默一击",
+   "text": "反制：反制对手的下一张法术牌。",
+   "rarity": "rare",
+   "school": "shadow",
+   "classes": [
+    "rogue"
+   ],
+   "cost": 3,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "counter_spell",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_anying_kuangluan",
+   "name": "暗影狂乱",
+   "text": "直到回合结束，获得一个攻击力≤2的敌方随从的控制权。",
+   "rarity": "rare",
+   "school": "shadow",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 4,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "borrow_minion",
+       "target": {
+        "scope": "chosen",
+        "filter": "weak_enemy_minion"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_shenyuan_zhimen",
+   "name": "深渊之门",
+   "text": "抽到时施放：召唤三个3/3的恶魔。",
+   "rarity": "basic",
+   "school": "fel",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 0,
+   "keywords": [
+    "cast_when_drawn"
+   ],
+   "collectible": false,
+   "effects": [
+    {
+     "trigger": "on_draw",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "tok_emo_3_3",
+       "times": 3,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_xisheng_qiyue",
+   "name": "牺牲契约",
+   "text": "消灭一个友方恶魔，恢复你的英雄5点生命。",
+   "rarity": "basic",
+   "school": "fel",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 1,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": {
+        "scope": "chosen",
+        "filter": "friendly_demon"
+       }
+      },
+      {
+       "type": "heal",
+       "value": 5,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_emo_zhihuo",
+   "name": "恶魔之火",
+   "text": "对一个随从造成2点伤害；若你控制恶魔，改为使一个友方恶魔获得+2/+2。",
+   "rarity": "common",
+   "school": "fel",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 2,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "condition": {
+      "type": "controls_tribe",
+      "tribe": "demon"
+     },
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 2,
+       "health": 2,
+       "target": {
+        "scope": "chosen",
+        "filter": "friendly_demon"
+       }
+      }
+     ],
+     "else_actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_anying_lieyan",
+   "name": "暗影烈焰",
+   "text": "消灭一个友方随从，对所有敌方随从造成等同于其攻击力的伤害。",
+   "rarity": "rare",
+   "school": "fel",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 4,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "shadowflame",
+       "target": "chosen_friendly_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_linghun_hongxi",
+   "name": "灵魂虹吸",
+   "text": "造成3点伤害，恢复你的英雄3点生命。",
+   "rarity": "epic",
+   "school": "fel",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 6,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 3,
+       "target": "chosen"
+      },
+      {
+       "type": "heal",
+       "value": 3,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_niuqu_xukong",
+   "name": "扭曲虚空",
+   "text": "消灭所有随从。",
+   "rarity": "epic",
+   "school": "fel",
+   "classes": [
+    "warlock"
+   ],
+   "cost": 8,
+   "keywords": [],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": "all_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_hanbing_pingzhang",
+   "name": "寒冰屏障",
+   "cost": 4,
+   "rarity": "epic",
+   "classes": [
+    "mage"
+   ],
+   "school": "frost",
+   "keywords": [
+    "secret"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "ice_block",
+       "target": "self"
+      }
+     ]
+    }
+   ],
+   "text": "奥秘：你的英雄将受到致命伤害时，本回合免疫伤害。"
+  },
+  {
+   "id": "spl_shenyuan_zhaohuan",
+   "name": "深渊召唤",
+   "cost": 1,
+   "rarity": "legendary",
+   "classes": [
+    "warlock"
+   ],
+   "school": "fel",
+   "keywords": [
+    "quest"
+   ],
+   "collectible": true,
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "abyss_quest",
+       "target": "self"
+      }
+     ]
+    }
+   ],
+   "text": "任务：使用6张随从牌。奖励：立即自动施放深渊之门。"
+  },
+  {
+   "id": "spl_fushi_zhizhong",
+   "name": "腐蚀之种",
+   "cost": 0,
+   "rarity": "basic",
+   "classes": [
+    "warlock"
+   ],
+   "school": "fel",
+   "keywords": [
+    "cast_when_drawn"
+   ],
+   "collectible": false,
+   "effects": [
+    {
+     "trigger": "on_draw",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ],
+   "text": "抽到时施放：对一名随从造成2点伤害。"
+  },
+  {
+   "id": "spl_lieyan_shilian",
+   "name": "烈焰试炼",
+   "cost": 1,
+   "rarity": "legendary",
+   "classes": [
+    "mage"
+   ],
+   "school": "fire",
+   "keywords": [
+    "questline"
+   ],
+   "text": "任务线：依次使用2、3、4张火焰法术，每阶段选择一名角色造成3、5、10点伤害。",
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "fire_quest",
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_inner_fire",
+   "name": "心灵之火",
+   "text": "使一个随从的攻击力等同于其生命值。",
+   "rarity": "basic",
+   "classes": [
+    "priest"
+   ],
+   "school": "shadow",
+   "cost": 1,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "attack_from_health",
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_thoughtsteal",
+   "name": "思维窃取",
+   "text": "将对手牌库中的两张随机牌的镜像置入手牌。",
+   "rarity": "common",
+   "classes": [
+    "priest"
+   ],
+   "school": "shadow",
+   "cost": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "copy_enemy_deck",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_shadow_word_pain",
+   "name": "暗言术：痛",
+   "text": "消灭一个攻击力≤2的随从。",
+   "rarity": "basic",
+   "classes": [
+    "priest"
+   ],
+   "school": "shadow",
+   "cost": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": {
+        "scope": "chosen",
+        "filter": {
+         "type": "minion",
+         "attack_<=": 2
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_shadow_word_death",
+   "name": "暗言术：灭",
+   "text": "消灭一个攻击力≥5的随从。",
+   "rarity": "common",
+   "classes": [
+    "priest"
+   ],
+   "school": "shadow",
+   "cost": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": {
+        "scope": "chosen",
+        "filter": {
+         "type": "minion",
+         "attack_>=": 5
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_shadowform",
+   "name": "暗影形态",
+   "text": "你的英雄技能改为\"造成2点伤害\"。",
+   "rarity": "rare",
+   "classes": [
+    "priest"
+   ],
+   "school": "shadow",
+   "cost": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "shadow_hero_power"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_mental_barrier",
+   "name": "精神壁垒",
+   "text": "反制对手的下一张法术牌，恢复你的英雄3点生命。",
+   "rarity": "rare",
+   "classes": [
+    "priest"
+   ],
+   "school": "shadow",
+   "cost": 3,
+   "keywords": [
+    "counterspell"
+   ],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "counter_spell"
+      },
+      {
+       "type": "heal",
+       "value": 3,
+       "target": "own_hero"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_psychic_scream",
+   "name": "心灵尖啸",
+   "text": "将所有随从洗入其拥有者的牌库。",
+   "rarity": "rare",
+   "classes": [
+    "priest"
+   ],
+   "school": "shadow",
+   "cost": 4,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "return_minions",
+       "target": "all_minions",
+       "destination": "deck"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_mass_dispel",
+   "name": "群体驱散",
+   "text": "沉默所有敌方随从，抽一张牌。",
+   "rarity": "rare",
+   "classes": [
+    "priest"
+   ],
+   "school": "shadow",
+   "cost": 4,
+   "keywords": [
+    "silence"
+   ],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "silence_minions",
+       "target": "all_enemy_minions"
+      },
+      {
+       "type": "draw",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_lightbomb",
+   "name": "圣光炸弹",
+   "text": "对所有随从造成等同于其生命值的伤害。",
+   "rarity": "epic",
+   "classes": [
+    "priest"
+   ],
+   "school": "shadow",
+   "cost": 6,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage_by_health",
+       "target": "all_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_mind_control",
+   "name": "精神控制",
+   "text": "获得一个敌方随从的控制权。",
+   "rarity": "epic",
+   "classes": [
+    "priest"
+   ],
+   "school": "shadow",
+   "cost": 8,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "control_minion",
+       "target": {
+        "scope": "chosen",
+        "filter": "enemy_minion"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_innervate",
+   "name": "激活",
+   "text": "获得1枚临时杀币。",
+   "rarity": "basic",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 0,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "gain_coin",
+       "kind": "temp",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_wild_growth",
+   "name": "野性成长",
+   "text": "获得1点杀币上限。",
+   "rarity": "basic",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "increase_coin_cap",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_wrath",
+   "name": "愤怒",
+   "text": "抉择：造成3点伤害；或造成1点伤害并抽一张牌。",
+   "rarity": "basic",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 2,
+   "keywords": [
+    "choose_one"
+   ],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "option_labels": [
+        "造成3点伤害",
+        "造成1点伤害，然后抽一张牌"
+       ],
+       "options": [
+        {
+         "type": "damage",
+         "value": 3,
+         "target": "chosen"
+        },
+        [
+         {
+          "type": "damage",
+          "value": 1,
+          "target": "chosen"
+         },
+         {
+          "type": "draw",
+          "value": 1
+         }
+        ]
+       ],
+       "target_after_choice": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_mark_of_the_wild",
+   "name": "野性印记",
+   "text": "使一个随从获得+2/+2和嘲讽。",
+   "rarity": "basic",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 2,
+       "health": 2,
+       "target": "chosen_minion"
+      },
+      {
+       "type": "gain_keyword",
+       "keyword": "taunt",
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_swipe",
+   "name": "横扫",
+   "text": "抉择：对一个随从造成4点伤害；或对所有敌方随从造成2点伤害。",
+   "rarity": "common",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 3,
+   "keywords": [
+    "choose_one"
+   ],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "option_labels": [
+        "对一个随从造成4点伤害",
+        "对所有敌方随从造成2点伤害"
+       ],
+       "options": [
+        {
+         "type": "damage",
+         "value": 4,
+         "target": "chosen_minion"
+        },
+        {
+         "type": "damage",
+         "value": 2,
+         "target": "all_enemy_minions"
+        }
+       ],
+       "target_after_choice": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_greedy_gardener",
+   "name": "贪婪的园丁",
+   "text": "抽一张牌，获得1点杀币上限。",
+   "rarity": "common",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "draw",
+       "value": 1
+      },
+      {
+       "type": "increase_coin_cap",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_jungle_growth",
+   "name": "丛林增殖",
+   "text": "召唤两只2/2的树人。腐蚀：改为召唤三只。",
+   "rarity": "rare",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 3,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "tok_treant",
+       "times": 3
+      }
+     ],
+     "condition": {
+      "type": "card_corrupted"
+     },
+     "else_actions": [
+      {
+       "type": "summon",
+       "token": "tok_treant",
+       "times": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_overgrowth",
+   "name": "过度生长",
+   "text": "获得2点杀币上限。",
+   "rarity": "rare",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 4,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "increase_coin_cap",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_savage_roar",
+   "name": "野性咆哮",
+   "text": "使你的随从获得+2攻击力。",
+   "rarity": "basic",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 4,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "buff",
+       "attack": 2,
+       "health": 0,
+       "target": "all_friendly_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_starfall",
+   "name": "星辰坠落",
+   "text": "抉择：召唤两只2/2的树人；或造成5点伤害。",
+   "rarity": "rare",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 5,
+   "keywords": [
+    "choose_one"
+   ],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "option_labels": [
+        "召唤两只2/2的树人",
+        "造成5点伤害"
+       ],
+       "options": [
+        {
+         "type": "summon",
+         "token": "tok_treant",
+         "times": 2
+        },
+        {
+         "type": "damage",
+         "value": 5,
+         "target": "chosen"
+        }
+       ],
+       "target_after_choice": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_nourish",
+   "name": "滋养",
+   "text": "抉择：抽三张牌；或获得2点杀币上限。",
+   "rarity": "epic",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 5,
+   "keywords": [
+    "choose_one"
+   ],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "choose_one",
+       "option_labels": [
+        "抽三张牌",
+        "获得2点杀币上限"
+       ],
+       "options": [
+        {
+         "type": "draw",
+         "value": 3
+        },
+        {
+         "type": "increase_coin_cap",
+         "value": 2
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_force_of_nature",
+   "name": "自然之力",
+   "text": "召唤三个2/2并具有冲锋的树人。",
+   "rarity": "epic",
+   "classes": [
+    "druid"
+   ],
+   "school": "nature",
+   "cost": 6,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "summon",
+       "token": "tok_treant_charge",
+       "times": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_backstab",
+   "name": "背刺",
+   "text": "对一个未受伤的随从造成2点伤害。",
+   "rarity": "basic",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 0,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": {
+        "scope": "chosen",
+        "filter": "healthy_minion"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_preparation",
+   "name": "伺机待发",
+   "text": "你本回合施放的下一个法术费用减少3点。",
+   "rarity": "basic",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 0,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "spell_discount",
+       "value": 3,
+       "expires_this_turn": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_twin_darts",
+   "name": "双生毒镖",
+   "text": "造成1点伤害。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "school": "nature",
+   "cost": 1,
+   "keywords": [
+    "twinspell"
+   ],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "chosen"
+      },
+      {
+       "type": "twin_spell"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_shadowstep",
+   "name": "暗影步",
+   "text": "将一个友方随从移回你的手牌，其费用减少2点。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 1,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "return_minions",
+       "target": "chosen_friendly_minion",
+       "cost_delta": -2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_eviscerate",
+   "name": "刺骨",
+   "text": "造成2点伤害；若你本回合使用过其他牌，改为4点。",
+   "rarity": "basic",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen"
+      }
+     ],
+     "condition": {
+      "type": "played_other_card_this_turn"
+     },
+     "else_actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_sap",
+   "name": "闷棍",
+   "text": "将一个敌方随从移回其拥有者的手牌。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "return_minions",
+       "target": {
+        "scope": "chosen",
+        "filter": "enemy_minion"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_venom_sac",
+   "name": "毒囊",
+   "text": "造成1点伤害；若击杀随从，抽一张牌。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "school": "nature",
+   "cost": 2,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "chosen"
+      },
+      {
+       "type": "draw_on_kill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_poison_strike",
+   "name": "淬毒打击",
+   "text": "造成2点伤害。腐蚀：改为造成4点伤害。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "school": "nature",
+   "cost": 2,
+   "keywords": [
+    "corrupt"
+   ],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen"
+      }
+     ],
+     "condition": {
+      "type": "card_corrupted"
+     },
+     "else_actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_fan_of_knives",
+   "name": "刀扇",
+   "text": "对所有随从造成1点伤害，抽一张牌。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 1,
+       "target": "all_minions"
+      },
+      {
+       "type": "draw",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_toxic_touch",
+   "name": "剧毒之触",
+   "text": "消灭一个已受伤的随从。",
+   "rarity": "rare",
+   "classes": [
+    "rogue"
+   ],
+   "school": "nature",
+   "cost": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": {
+        "scope": "chosen",
+        "filter": "wounded_minion"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_black_powder",
+   "name": "黑火药桶",
+   "text": "造成2点伤害；若你控制着武器，改为4点。",
+   "rarity": "rare",
+   "classes": [
+    "rogue"
+   ],
+   "school": "fire",
+   "cost": 3,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "damage",
+       "value": 4,
+       "target": "chosen"
+      }
+     ],
+     "condition": {
+      "type": "has_weapon"
+     },
+     "else_actions": [
+      {
+       "type": "damage",
+       "value": 2,
+       "target": "chosen"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_blade_flurry",
+   "name": "剑刃乱舞",
+   "text": "摧毁你的武器，对所有敌方随从造成等同于其攻击力的伤害。",
+   "rarity": "rare",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 4,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "blade_flurry"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_barrage",
+   "name": "弹幕齐射",
+   "text": "随机造成6点伤害，分配到所有敌方随从。",
+   "rarity": "common",
+   "classes": [
+    "rogue"
+   ],
+   "school": "fire",
+   "cost": 4,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "missiles",
+       "hits": 6,
+       "target": "self"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_assassinate",
+   "name": "刺杀",
+   "text": "消灭一个随从。",
+   "rarity": "rare",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 5,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": "chosen_minion"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_vanish",
+   "name": "消失",
+   "text": "将所有随从移回其拥有者的手牌。",
+   "rarity": "epic",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 6,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "return_minions",
+       "target": "all_minions"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_sprint",
+   "name": "疾跑",
+   "text": "抽四张牌。",
+   "rarity": "basic",
+   "classes": [
+    "rogue"
+   ],
+   "school": "shadow",
+   "cost": 7,
+   "keywords": [],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "draw",
+       "value": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spl_v2_mana_disruption",
+   "name": "法力干扰",
+   "text": "反制对手的下一张法术牌，抽一张牌。",
+   "rarity": "common",
+   "classes": [
+    "neutral"
+   ],
+   "school": "arcane",
+   "cost": 4,
+   "keywords": [
+    "counterspell"
+   ],
+   "effects": [
+    {
+     "trigger": "on_play",
+     "actions": [
+      {
+       "type": "arm_card_rule",
+       "rule": "counter_spell"
+      },
+      {
+       "type": "draw",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "equipment": [
+  {
+   "id": "equip_siwangzhiyidietie",
+   "name": "死亡之翼的铁颚",
+   "rarity": "legendary",
+   "classes": [
+    "warrior"
+   ],
+   "cost": 5,
+   "attack": 0,
+   "durability": 3,
+   "effects": [
+    {
+     "trigger": "battlecry",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": "all_friendly_minions"
+      },
+      {
+       "type": "gain_weapon_attack_per_destroyed",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "trigger": "deathrattle",
+     "actions": [
+      {
+       "type": "destroy",
+       "target": "all_enemy_minions"
+      }
+     ]
+    }
+   ],
+   "text": "战吼：消灭所有友方随从，每消灭一个便获得 1 点武器攻击力。亡语：消灭所有敌方随从。"
+  },
+  {
+   "id": "equip_junhengzhijian",
+   "name": "均衡之剪",
+   "rarity": "legendary",
+   "classes": [
+    "neutral"
+   ],
+   "cost": 1,
+   "attack": 1,
+   "durability": 1,
+   "effects": [
+    {
+     "trigger": "on_attack_minion",
+     "actions": [
+      {
+       "type": "symmetrize_target",
+       "if_attack_higher": {
+        "reduce_target_attack": true,
+        "gain_weapon_attack": true
+       },
+       "if_health_higher": {
+        "reduce_target_health": true,
+        "gain_weapon_durability": true
+       }
+      }
+     ],
+     "custom_script": true
+    }
+   ],
+   "text": "攻击随从时，将其较高的攻击力或生命值降至与较低的一项相同，并相应提升武器的攻击力或耐久。"
+  }
+ ],
+ "tokens": [
+  {
+   "id": "tok_hunzhong",
+   "name": "魂种",
+   "tribe": "undead",
+   "cost": 0,
+   "attack": 1,
+   "health": 1,
+   "collectible": false,
+   "growth_rule": {
+    "type": "global_summon_count",
+    "formula": "第N次召唤的新魂种为N/N；场上已有魂种各获得+1/+1",
+    "applies_to": "all_soul_seeds",
+    "retroactive": true
+   }
+  },
+  {
+   "id": "tok_lang",
+   "name": "狼",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 1,
+   "health": 1,
+   "collectible": false
+  },
+  {
+   "id": "tok_xiaogui",
+   "name": "小鬼",
+   "tribe": "demon",
+   "cost": 0,
+   "attack": 1,
+   "health": 1,
+   "collectible": false
+  },
+  {
+   "id": "tok_xiong_taunt",
+   "name": "熊",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 1,
+   "health": 2,
+   "keywords": [
+    "taunt"
+   ],
+   "collectible": false
+  },
+  {
+   "id": "tok_bao_chongfeng",
+   "name": "豹",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 2,
+   "health": 1,
+   "keywords": [
+    "charge"
+   ],
+   "collectible": false
+  },
+  {
+   "id": "tok_huli",
+   "name": "狐狸",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 2,
+   "health": 2,
+   "collectible": false
+  },
+  {
+   "id": "tok_baima",
+   "name": "白马",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 4,
+   "health": 4,
+   "collectible": false
+  },
+  {
+   "id": "tok_lang_4_4_chongfeng",
+   "name": "狼（冲锋）",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 4,
+   "health": 4,
+   "keywords": [
+    "charge"
+   ],
+   "collectible": false
+  },
+  {
+   "id": "tok_lang_3_2_tuxi",
+   "name": "狼（突袭）",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 3,
+   "health": 2,
+   "keywords": [
+    "rush"
+   ],
+   "collectible": false
+  },
+  {
+   "id": "tok_lang_2_2",
+   "name": "狼（2/2）",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 2,
+   "health": 2,
+   "collectible": false
+  },
+  {
+   "id": "tok_julang_6_6",
+   "name": "巨狼",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 6,
+   "health": 6,
+   "collectible": false
+  },
+  {
+   "id": "tok_emo_5_5",
+   "name": "恶魔",
+   "tribe": "demon",
+   "cost": 0,
+   "attack": 5,
+   "health": 5,
+   "collectible": false
+  },
+  {
+   "id": "tok_emo_3_3",
+   "name": "恶魔（3/3）",
+   "tribe": "demon",
+   "cost": 0,
+   "attack": 3,
+   "health": 3,
+   "collectible": false
+  },
+  {
+   "id": "tok_mianyang",
+   "name": "绵羊",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 1,
+   "health": 1,
+   "collectible": false
+  },
+  {
+   "id": "tok_huoyan_yuansu",
+   "name": "火焰元素",
+   "tribe": "elemental",
+   "cost": 0,
+   "attack": 5,
+   "health": 5,
+   "collectible": false
+  },
+  {
+   "id": "tok_shouqun_xiong",
+   "name": "守护熊",
+   "tribe": "beast",
+   "cost": 0,
+   "attack": 2,
+   "health": 3,
+   "collectible": false,
+   "keywords": [
+    "taunt"
+   ]
+  },
+  {
+   "id": "tok_defias_bandit",
+   "name": "迪菲亚强盗",
+   "tribe": "human",
+   "attack": 2,
+   "health": 1,
+   "cost": 0,
+   "collectible": false
+  },
+  {
+   "id": "tok_hyena",
+   "name": "土狼",
+   "tribe": "beast",
+   "attack": 2,
+   "health": 2,
+   "cost": 0,
+   "collectible": false
+  },
+  {
+   "id": "tok_treant",
+   "name": "树人",
+   "tribe": "elemental",
+   "attack": 2,
+   "health": 2,
+   "cost": 0,
+   "collectible": false
+  },
+  {
+   "id": "tok_treant_charge",
+   "name": "冲锋树人",
+   "tribe": "elemental",
+   "attack": 2,
+   "health": 2,
+   "keywords": [
+    "charge"
+   ],
+   "cost": 0,
+   "collectible": false
+  }
+ ]
+}
