@@ -11,12 +11,10 @@ const T = preload("res://scripts/ui/interaction_tuning.gd")
 const AttackOutline = preload("res://scripts/ui/components/attack_outline.gd")
 
 const CARD_SIZE := Vector2(126, 120)
-const ART_POS := Vector2(5, 5)
-const ART_SIZE := Vector2(116, 86)
-const HEALTH_GEM_POS := Vector2(90, 65)
+const ART_POS := Vector2(6, 6)
+const ART_SIZE := Vector2(114, 90)
+const HEALTH_GEM_POS := Vector2(5, 5)
 const HEALTH_GEM_SIZE := Vector2(32, 28)
-const ARMOR_POS := Vector2(93, 7)
-const ARMOR_SIZE := 23.0
 
 var _target_frame: Panel = null
 var _player: Dictionary = {}
@@ -59,15 +57,20 @@ func setup(
 
 	var art := Factory.hero_portrait(str(player.get("hero_portrait_id", player.get("hero_id", ""))), Vector2.ZERO)
 	art.name = "HeroIllustration"
-	art.position = ART_POS
-	art.size = ART_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	add_child(art)
+	_place(art, Rect2(ART_POS, ART_SIZE))
+
+	var frame := Factory.art_rect(A.texture("res://assets/ui/holopix/hero/battle-hero-frame.png"), Vector2.ZERO)
+	frame.name = "HeroCardFrame"
+	frame.stretch_mode = TextureRect.STRETCH_SCALE
+	add_child(frame)
+	Factory.set_anchors(frame, 0, 0, 1, 1)
 
 	var attack_frame := AttackOutline.new()
 	attack_frame.name = "HeroAttackReadyFrame"
-	attack_frame.size = CARD_SIZE
 	add_child(attack_frame)
+	Factory.set_anchors(attack_frame, 0, 0, 1, 1)
 	attack_frame.set_ready(bool(attack_status.get("can_attack", false)))
 
 	_add_health(player)
@@ -76,12 +79,11 @@ func setup(
 
 	var name_label := Factory.display_label(str(player.get("hero_name", "")), P.CJK_12, P.C_BONE)
 	name_label.name = "HeroName"
-	name_label.position = Vector2(4, 94)
-	name_label.size = Vector2(118, 21)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.clip_text = true
 	add_child(name_label)
+	_place(name_label, Rect2(4, 96, 118, 19))
 
 	_target_frame = Panel.new()
 	_target_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -90,22 +92,21 @@ func setup(
 	target_style.border_color = P.C_MENU_DANGER
 	target_style.set_border_width_all(2)
 	_target_frame.add_theme_stylebox_override("panel", target_style)
-	_target_frame.size = CARD_SIZE
 	_target_frame.visible = legal_target
 	add_child(_target_frame)
+	Factory.set_anchors(_target_frame, 0, 0, 1, 1)
 
 
 func _add_health(player: Dictionary) -> void:
 	var gem := Panel.new()
 	gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gem.position = HEALTH_GEM_POS
-	gem.size = HEALTH_GEM_SIZE
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.10, 0.03, 0.03, 0.94)
 	style.border_color = P.C_BLOOD
 	style.set_border_width_all(2)
 	gem.add_theme_stylebox_override("panel", style)
 	add_child(gem)
+	_place(gem, Rect2(HEALTH_GEM_POS, HEALTH_GEM_SIZE))
 	var digits := Factory.cjk_label(str(maxi(0, int(player.get("health", 0)))), P.CJK_24, P.C_MENU_DANGER)
 	digits.name = "HealthLabel"
 	digits.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -118,42 +119,38 @@ func _add_health(player: Dictionary) -> void:
 
 func _add_armor(player: Dictionary) -> void:
 	var armor := int(player.get("armor", 0))
-	if armor <= 0:
-		return
-	var shield := Factory.art_rect(A.icon("armor"), Vector2(ARMOR_SIZE, ARMOR_SIZE), Color.WHITE)
-	shield.name = "ArmorIcon"
-	shield.position = ARMOR_POS
-	shield.size = Vector2(ARMOR_SIZE, ARMOR_SIZE)
-	add_child(shield)
-	var digits := Factory.number_label(str(armor), P.CJK_24, P.C_BONE)
-	digits.name = "ArmorLabel"
-	digits.position = ARMOR_POS
-	digits.size = Vector2(ARMOR_SIZE, ARMOR_SIZE)
-	digits.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	digits.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(digits)
+	if armor > 0 or player.get("equipment", null) is Dictionary:
+		_add_combat_badge(armor, Vector2(88, 73), "armor", "Armor", P.C_MANA)
 
 
 func _add_weapon_attack(player: Dictionary) -> void:
-	## 装备攻击力小徽标：有武器才出现，避免把攻击力藏在详情里。
 	var equipment: Variant = player.get("equipment", null)
 	var attack := int(player.get("temporary_attack", 0)) + (int(equipment.get("attack", 0)) if equipment is Dictionary else 0)
-	if attack <= 0:
-		return
-	var sword := Factory.art_rect(A.icon("attack"), Vector2(18, 18), P.C_BONE)
-	sword.name = "WeaponIcon"
-	sword.position = Vector2(6, 70)
-	sword.size = Vector2(18, 18)
-	add_child(sword)
-	var digits := Factory.number_label(str(attack), P.CJK_24, P.C_BONE)
-	digits.name = "WeaponLabel"
-	digits.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	digits.add_theme_constant_override("outline_size", 4)
-	digits.position = Vector2(17, 65)
-	digits.size = Vector2(30, 30)
+	if attack > 0 or equipment is Dictionary:
+		_add_combat_badge(attack, Vector2(6, 73), "attack", "Weapon", P.C_MENU_GOLD)
+
+
+func _add_combat_badge(value: int, origin: Vector2, icon_id: String, node_prefix: String, tint: Color) -> void:
+	var badge := Factory.panel(Color("141019"), tint, 1)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(badge)
+	_place(badge, Rect2(origin, Vector2(32, 18)))
+	var icon := Factory.art_rect(A.icon(icon_id), Vector2.ZERO, tint)
+	icon.name = node_prefix + "Icon"
+	add_child(icon)
+	_place(icon, Rect2(origin + Vector2(2, 3), Vector2(11, 12)))
+	var digits := Factory.cjk_label(str(value), P.CJK_12, P.C_BONE)
+	digits.name = node_prefix + "Label"
 	digits.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	digits.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(digits)
+	_place(digits, Rect2(origin + Vector2(12, 0), Vector2(19, 18)))
+
+
+func _place(control: Control, rect: Rect2) -> void:
+	var top_left := rect.position / CARD_SIZE
+	var bottom_right := rect.end / CARD_SIZE
+	Factory.set_anchors(control, top_left.x, top_left.y, bottom_right.x, bottom_right.y)
 
 
 func _on_detail_input(event: InputEvent) -> void:

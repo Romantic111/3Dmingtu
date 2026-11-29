@@ -1,5 +1,5 @@
 extends Control
-## 炉石式手牌区：节点按实例复用，所有补间只作用于 UI transform。
+## 扇形手牌区：节点按实例复用，所有补间只作用于 UI transform。
 
 signal card_clicked(instance_id: int)
 signal card_drag_started(instance_id: int)
@@ -8,6 +8,7 @@ signal card_drag_ended(instance_id: int, pointer_position: Vector2, aiming: bool
 signal card_detail_requested(instance_id: int, pointer_position: Vector2, persistent: bool)
 signal card_detail_released(instance_id: int)
 signal card_landed(instance_id: int)
+signal played_card_landed(instance_id: int)
 
 const T = preload("res://scripts/ui/interaction_tuning.gd")
 const P = preload("res://scripts/ui/px_theme.gd")
@@ -19,6 +20,8 @@ var _order: Array[int] = []
 var _tweens: Dictionary = {}
 var _targets: Dictionary = {}
 var _landing: Dictionary = {}
+var _prepared_plays: Dictionary = {}
+var _flights: Dictionary = {}
 var _empty_label: Label = null
 var _hovered_instance: int = -1
 var _pointer_instance: int = -1
@@ -54,8 +57,11 @@ func render_cards(hand: Array, selected_instance: int, handoff: bool, over: bool
 	for data in visible_hand:
 		if data is Dictionary:
 			retained.append(int(data.get("instance_id", -1)))
+	var vacated_index := -1
 	for iid in _order.duplicate():
 		if not retained.has(iid):
+			if _prepared_plays.has(iid):
+				vacated_index = _order.find(iid)
 			_remove_card(iid)
 	_order = retained
 	var new_ids: Array[int] = []
@@ -90,7 +96,7 @@ func render_cards(hand: Array, selected_instance: int, handoff: bool, over: bool
 	if size.x < 10.0:
 		call_deferred("_layout_cards", false)
 		return
-	_layout_cards(true, new_ids)
+	_layout_cards(true, new_ids, -1, vacated_index)
 
 
 func _remove_card(iid: int) -> void:
@@ -107,20 +113,66 @@ func _remove_card(iid: int) -> void:
 	_targets.erase(iid)
 	var card: Control = _cards.get(iid)
 	if card != null:
-		card.queue_free()
+		if _prepared_plays.has(iid):
+			_fly_played_card(iid, card, _prepared_plays[iid])
+		else:
+			card.hide()
+			card.queue_free()
+	_prepared_plays.erase(iid)
 	_cards.erase(iid)
 
 
-func _layout_cards(animate: bool = true, new_ids: Array[int] = [], return_origin: int = -1) -> void:
+func prepare_play(iid: int, destination: Vector2) -> void:
+	if _cards.has(iid):
+		_prepared_plays[iid] = destination
+
+
+func clear_prepared_play(iid: int) -> void:
+	_prepared_plays.erase(iid)
+
+
+func is_flying(iid: int) -> bool:
+	return _flights.has(iid)
+
+
+func _fly_played_card(iid: int, card: Button, global_destination: Vector2) -> void:
+	_flights[iid] = card
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.set_selected(false)
+	card.set_aiming(false, false)
+	card.modulate = Color.WHITE
+	card.z_index = 240
+	var start := card.position + card.pivot_offset
+	var finish := _to_hand_local(global_destination)
+	var apex := start.lerp(finish, 0.5) - Vector2(0.0, T.PLAY_ARC_HEIGHT)
+	var original_rotation := card.rotation_degrees
+	var original_scale := card.scale
+	var tween := create_tween()
+	tween.tween_method(func(progress: float):
+		var a := start.lerp(apex, progress)
+		var b := apex.lerp(finish, progress)
+		card.position = a.lerp(b, progress) - card.pivot_offset
+		card.rotation_degrees = lerpf(original_rotation, 0.0, progress)
+		card.scale = original_scale.lerp(Vector2.ONE * 0.52, progress)
+		card.modulate.a = 1.0 - smoothstep(0.72, 1.0, progress),
+		0.0, 1.0, T.PLAY_FLIGHT_SECONDS)
+	tween.tween_callback(func():
+		_flights.erase(iid)
+		card.queue_free()
+		played_card_landed.emit(iid)
+	)
+
+
+func _layout_cards(animate: bool = true, new_ids: Array[int] = [], return_origin: int = -1, vacated_index: int = -1) -> void:
 	if _order.is_empty():
 		return
 	var count := _order.size()
 	var available := maxf(1.0, size.x - T.HAND_SIDE_MARGIN * 2.0)
-	var width := minf(T.CARD_WIDTH, (available - T.CARD_GAP * (count - 1)) / count)
-	width = maxf(width, 32.0)
+	var width := minf(T.CARD_WIDTH, available)
 	var height := minf(T.CARD_HEIGHT, maxf(64.0, size.y - T.FAN_MAX_DROP_PIXELS - 8.0))
-	var gap := minf(T.CARD_GAP, maxf(0.0, (available - width * count) / maxf(1.0, count - 1)))
-	var spacing := width + gap
+	var max_spacing := (available - width) / maxf(1.0, count - 1)
+	var preferred_spacing := width * 0.76 if count >= 5 else width + T.CARD_GAP
+	var spacing := minf(preferred_spacing, max_spacing)
 	# 真扇形：弧心在手牌区中心正下方远处，半径按屏高取常量。
 	var screen_height := get_viewport_rect().size.y
 	var radius := maxf(T.FAN_ARC_MIN_RADIUS, screen_height * T.FAN_ARC_RADIUS_SCREEN_RATIO)
@@ -129,27 +181,26 @@ func _layout_cards(animate: bool = true, new_ids: Array[int] = [], return_origin
 	if count > 1:
 		step = minf(step, max_half * 2.0 / float(count - 1))
 	var half_span := step * float(count - 1) * 0.5
-	# 弧线边缘的横向投影小于弦长；按投影收窄卡宽，保证相邻手牌不重叠。
-	if count > 1 and half_span > step:
-		var projected_gap := radius * (sin(half_span) - sin(half_span - step))
-		width = minf(width, maxf(32.0, projected_gap - 0.5))
 	var center_x := size.x * 0.5
 	var edge_center_y := size.y - 4.0 - height * 0.5
-	var circle_y := edge_center_y + radius * cos(half_span)
+	var edge_cos := cos(half_span)
+	var max_rise := radius * (1.0 - edge_cos)
+	var vertical_scale := minf(1.0, T.FAN_MAX_DROP_PIXELS / maxf(1.0, max_rise))
 	var return_ranks := _return_ranks(return_origin)
 	for index in count:
 		var iid := _order[index]
 		var card: Button = _cards[iid]
-		var had_target := _targets.has(iid)
+		var previous: Dictionary = _targets.get(iid, {})
+		var had_target := not previous.is_empty()
 		card.custom_minimum_size = Vector2(width, height)
 		card.size = Vector2(width, height)
 		card.pivot_offset = card.size * 0.5
 		var offset_angle := (float(index) - float(count - 1) * 0.5) * step
 		var target_position := Vector2(
 			center_x + radius * sin(offset_angle),
-			circle_y - radius * cos(offset_angle)
+			edge_center_y - radius * (cos(offset_angle) - edge_cos) * vertical_scale
 		) - card.size * 0.5
-		var target_rotation := -rad_to_deg(offset_angle)
+		var target_rotation := rad_to_deg(offset_angle)
 		var target_scale := Vector2.ONE
 		var z := index
 		if iid == _hovered_instance and not _dragging:
@@ -169,14 +220,18 @@ func _layout_cards(animate: bool = true, new_ids: Array[int] = [], return_origin
 		_targets[iid] = {"position": target_position, "rotation": target_rotation, "scale": target_scale}
 		if _dragging and iid == _pointer_instance:
 			continue
+		if previous == _targets[iid] and _tweens.has(iid) and return_origin < 0 and vacated_index < 0:
+			continue
 		if new_ids.has(iid):
-			card.position = _to_hand_local(get_viewport_rect().size - Vector2(72, 48))
+			card.position = _to_hand_local(get_viewport_rect().end + Vector2(18, 18))
 			card.rotation_degrees = T.DRAW_TILT_DEGREES
 			card.scale = Vector2.ONE * 0.82
 			_animate_to_target(iid, T.DRAW_FLIGHT_SECONDS, 0.0, true)
 		elif animate and had_target:
-			var delay := float(return_ranks.get(iid, 0)) * T.RETURN_STAGGER_SECONDS
-			_animate_to_target(iid, T.HOVER_TWEEN_SECONDS, delay, false, return_origin >= 0)
+			var rank := absi(index - vacated_index) if vacated_index >= 0 else int(return_ranks.get(iid, 0))
+			var delay := float(rank) * T.RETURN_STAGGER_SECONDS
+			var duration := T.PLAY_REFLOW_SECONDS if vacated_index >= 0 else T.HOVER_TWEEN_SECONDS
+			_animate_to_target(iid, duration, delay, false, return_origin >= 0 or vacated_index >= 0)
 		else:
 			_apply_target(iid)
 
@@ -308,7 +363,7 @@ func pointer_release(pointer_position: Vector2, touch_release: bool = false) -> 
 		return
 	var iid := _pointer_instance
 	_pointer_position = pointer_position
-	_suppress_click = true
+	_suppress_click = _dragging or _detail_held
 	if _dragging:
 		var aimed_at_release := pointer_position.y < global_position.y - T.AIM_THRESHOLD_PIXELS
 		card_drag_ended.emit(iid, pointer_position, aimed_at_release)
@@ -331,6 +386,10 @@ func _begin_drag() -> void:
 	_hovered_instance = -1
 	_sweep_remaining = 0.0
 	var card: Button = _cards[_pointer_instance]
+	var tween: Tween = _tweens.get(_pointer_instance)
+	if tween != null and tween.is_valid():
+		tween.kill()
+		_tweens.erase(_pointer_instance)
 	_drag_grab_offset = card.global_position + card.size * 0.5 - _press_position
 	_drag_center = card.global_position + card.size * 0.5
 	_last_drag_target = _pointer_position + _drag_grab_offset

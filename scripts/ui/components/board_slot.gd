@@ -25,10 +25,10 @@ var _detail_held: bool = false
 func _ready() -> void:
 	gui_input.connect(_on_detail_input)
 	mouse_exited.connect(_on_mouse_exited)
+	resized.connect(_resize_card)
 
 
 func setup_slot(slot_index: int) -> void:
-	custom_minimum_size = CARD_SIZE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	set_meta("slot", slot_index)
@@ -60,6 +60,8 @@ func render_slot(
 		card.offset_top = -CARD_SIZE.y * 0.5
 		card.offset_right = CARD_SIZE.x * 0.5
 		card.offset_bottom = CARD_SIZE.y * 0.5
+		card.pivot_offset = CARD_SIZE * 0.5
+		_resize_card()
 		if interactive:
 			mouse_default_cursor_shape = Control.CURSOR_CROSS if bool(attack_status.get("can_attack", false)) else Control.CURSOR_FORBIDDEN
 		else:
@@ -74,6 +76,13 @@ func render_slot(
 		add_child(marker)
 		marker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+
+
+func _resize_card() -> void:
+	if get_child_count() == 0 or not get_child(0) is CardView:
+		return
+	var factor := minf(1.0, minf(size.x / CARD_SIZE.x, size.y / CARD_SIZE.y))
+	(get_child(0) as Control).scale = Vector2.ONE * factor
 
 
 func _on_detail_input(event: InputEvent) -> void:

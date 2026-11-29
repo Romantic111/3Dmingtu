@@ -27,6 +27,9 @@ const FAN_ARC_RADIUS_SCREEN_RATIO: float = 1.70
 const FAN_ARC_MIN_RADIUS: float = 900.0
 const FAN_MAX_SPREAD_DEGREES: float = 38.0
 const FAN_MAX_DROP_PIXELS: float = 22.0
+const PLAY_FLIGHT_SECONDS: float = 0.25
+const PLAY_ARC_HEIGHT: float = 78.0
+const PLAY_REFLOW_SECONDS: float = 0.20
 const DRAW_FLIGHT_SECONDS: float = 0.32
 const DRAW_TILT_DEGREES: float = -14.0
 

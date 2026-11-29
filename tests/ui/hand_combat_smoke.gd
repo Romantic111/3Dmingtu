@@ -82,7 +82,13 @@ func _test_hand_chain(battle, controller) -> void:
 	var impacts_before: int = battle._impact.impact_count
 	var hand_count := original_order.size()
 	hand.pointer_release(slot_center)
-	await create_timer(0.025).timeout
+	_check(hand.is_flying(iid), "成功打出的手牌沿弧线飞往槽位")
+	var airborne := hand._flights.get(iid) as Control
+	var departure := airborne.position if airborne != null else Vector2.ZERO
+	await create_timer(T.PLAY_FLIGHT_SECONDS * 0.45).timeout
+	_check(airborne != null and airborne.position.y < departure.y and hand.is_flying(iid), "飞行中牌面先抬升")
+	_check(battle._impact.impact_count == impacts_before, "出牌先飞行，冲击在落地时发生")
+	await create_timer(T.PLAY_FLIGHT_SECONDS * 0.60).timeout
 	battle._impact._process(0.01)
 	_check(controller.state.players[0].battlefield[0] != null, "拖到合法空格松手发出真实出牌指令")
 	_check(battle._impact.impact_count > impacts_before, "随从落地触发震屏")
@@ -194,7 +200,7 @@ func _test_fan_and_draw() -> void:
 	await create_timer(0.03).timeout
 	_check(fan._order.size() == 10, "满编10张手牌进入扇形布局")
 	var fits := true
-	var separated := true
+	var readable_overlap := true
 	for index in fan._order.size():
 		var iid: int = fan._order[index]
 		var card = fan.get_card(iid)
@@ -203,9 +209,10 @@ func _test_fan_and_draw() -> void:
 		if index > 0:
 			var previous_id: int = fan._order[index - 1]
 			var previous: Vector2 = fan._targets[previous_id]["position"]
-			separated = separated and target.x - previous.x >= card.size.x
+			var spacing := target.x - previous.x
+			readable_overlap = readable_overlap and spacing >= card.size.x * 0.45 and spacing < card.size.x
 	_check(fits, "10张牌全部位于手牌区内")
-	_check(separated, "10张牌自适应间距且不重叠")
+	_check(readable_overlap, "10张牌略微重叠并保留可选区域")
 	var left: Vector2 = fan._targets[fan._order[0]]["position"]
 	var middle: Vector2 = fan._targets[fan._order[4]]["position"]
 	_check(middle.y < left.y, "扇形沿上凸弧线排列")
@@ -276,12 +283,17 @@ func _test_attack_states(battle) -> void:
 	_check(changed.get_meta("attack_state", "") == AttackStatus.STATE_FROZEN, "state_changed事件后全量重算可攻击状态")
 	var equipped: Dictionary = view["players"][0].duplicate(true)
 	equipped["equipment"] = {"name": "测试武器", "attack": 3, "durability": 2}
+	equipped["temporary_attack"] = 1
+	equipped["armor"] = 2
 	view["players"][0] = equipped
 	battle._refresh(view)
 	var hero: Control = battle.get_node("HeroPanel0")
 	_check(hero.get_meta("attack_state", "") == AttackStatus.STATE_READY, "装备且可攻击时英雄头像框收到绿色状态")
+	var weapon := hero.get_node("WeaponLabel") as Label
+	var armor := hero.get_node("ArmorLabel") as Label
+	_check(weapon.text == "4" and armor.text == "2" and weapon.position.x < armor.position.x, "英雄装备与临时攻击合计在左下，护甲在右下")
 	battle._on_hero_detail_requested(equipped, "hero:0", true)
-	_check(battle._detail_overlay.body_text.contains("装备3+临时0"), "英雄详情显示装备与临时攻击力来源")
+	_check(battle._detail_overlay.body_text.contains("装备3+临时1"), "英雄详情显示装备与临时攻击力来源")
 	battle._detail_overlay.close()
 
 

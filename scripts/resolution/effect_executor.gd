@@ -920,7 +920,7 @@ func _act_road_damage(action: Dictionary, context: Dictionary) -> Dictionary:
 	var chosen: YXMinionState = context.get("chosen")
 	var targets: Array = [chosen]
 	targets.append_array(resolver.resolve("opposite_of_chosen", context))
-	if chosen.slot == 3:
+	if chosen.slot in YXPlayerState.CENTER_SLOTS:
 		targets.append(state.players[state.opponent_index(_owner(context))])
 	return _damage_to(targets, int(action.get("value", 5)), context)
 

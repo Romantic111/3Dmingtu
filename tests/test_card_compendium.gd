@@ -68,8 +68,8 @@ func _test_schools(a) -> void:
 
 func _test_spell_rules(a) -> void:
 	var m := _match()
-	var mine := _put(m, "min_kuangrexintu", 0, 3)
-	var other := _put(m, "min_mengqin", 1, 3)
+	var mine := _put(m, "min_kuangrexintu", 0, 4)
+	var other := _put(m, "min_mengqin", 1, 4)
 	a.check(_play(m, "spl_diyu_gonglu", {"type": "minion", "instance_id": mine.instance_id}).ok, "地狱公路可选择中心随从")
 	a.check(mine.is_dead() and other.is_dead(), "中心随从和对位随从同时受到伤害")
 	a.equal(m.state.players[1].health, 25, "命中中心额外伤害敌方英雄")
@@ -127,7 +127,7 @@ func _test_control_and_death_choice(a) -> void:
 	var target := {"type": "minion", "instance_id": weak.instance_id}
 	a.check(_play(m, "spl_anying_kuangluan", target).ok, "暗影狂乱临时转移控制权")
 	a.equal(weak.owner_index, 0, "被控制随从归己方")
-	for slot in 7:
+	for slot in YXPlayerState.BATTLEFIELD_SLOTS:
 		_put(m, DECK_CARD, 1, slot)
 	_turn(m)
 	a.check(weak.removed and not m.state.players[1].discard.has(weak.card_instance), "归还方满场时移除并绕过弃牌堆")

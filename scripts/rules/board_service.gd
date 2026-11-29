@@ -18,7 +18,7 @@ func _init(game_state: YXGameState, event_queue: YXEventQueue, trigger_dispatche
 
 
 func summon(card_instance: YXCardInstance, slot: int, context: Dictionary = {}) -> Dictionary:
-	## 将卡牌实例召唤到指定战场位。己方 7 位已满时召唤失败，被召唤物消失。
+	## 将卡牌实例召唤到指定战场位。己方战场已满时召唤失败，被召唤物消失。
 	if card_instance == null or card_instance.card_def == null:
 		return {"ok": false, "reason": "召唤缺少卡牌实例"}
 	var owner_index := card_instance.owner_index

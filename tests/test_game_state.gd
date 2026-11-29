@@ -20,6 +20,7 @@ func run() -> int:
 		return a.finish()
 
 	_test_state_creation(a)
+	_test_battlefield_capacity(a)
 	_test_rng_seed(a)
 	_test_card_instances(a)
 	_test_coin_primitives(a)
@@ -36,13 +37,24 @@ func _test_state_creation(a) -> void:
 	a.equal(state.players[0].hero_def.id, "hero_aoruilian", "玩家 0 英雄为奥瑞利安")
 	a.equal(state.players[1].hero_def.id, "hero_huangquan", "玩家 1 英雄为黄泉")
 	a.equal(state.players[0].health, state.players[0].max_health, "玩家 0 初始生命等于上限")
-	a.equal(state.players[0].battlefield.size(), 7, "玩家战场固定 7 位")
+	a.equal(state.players[0].battlefield.size(), 10, "玩家战场固定 10 位")
 	a.check(state.players[0].battlefield.all(func(slot): return slot == null), "初始战场全部为空")
 	a.check(state.players[0].equipment == null, "初始装备位为空")
 	a.check(state.players[0].hero_power_available, "初始英雄技能可用")
 	a.equal(state.game_over, false, "新对局未结束")
 	a.equal(state.winner_index, -1, "新对局无胜者")
 	a.check(state.log != null, "GameState 自带统一日志服务")
+
+
+func _test_battlefield_capacity(a) -> void:
+	var rng := RngScript.new()
+	var state := YXGameState.create([db.get_hero("hero_jisi"), db.get_hero("hero_xiaoyan")], rng)
+	var board := YXBoardService.new(state, YXEventQueue.new(state))
+	var def := db.get_card("min_youlang")
+	for slot in 10:
+		a.check(board.summon(state.make_card(def, 0), slot).ok, "可以召唤到第 %d 格" % (slot + 1))
+	a.check(not state.players[0].has_empty_battlefield_slot(), "第 10 格占满后战场容量耗尽")
+	a.check(not board.summon(state.make_card(def, 0), 10).ok, "第 11 个槽位的召唤被拒绝")
 
 
 func _test_rng_seed(a) -> void:

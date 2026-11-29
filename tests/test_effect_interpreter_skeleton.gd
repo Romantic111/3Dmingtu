@@ -111,15 +111,17 @@ func _test_condition_evaluator(a) -> void:
 		"非对称随从存在时对称条件不满足"
 	)
 	state.players[0].battlefield.clear()
-	state.players[0].battlefield.resize(7)
+	state.players[0].battlefield.resize(YXPlayerState.BATTLEFIELD_SLOTS)
 	a.check(
 		evaluator.evaluate({"type": "all_friendly_minions_symmetric"}, state, 0),
 		"空场满足对称条件"
 	)
 	a.check(
-		evaluator.evaluate({"type": "chosen_in_center"}, state, 0, null, {"chosen_slot": 3}),
-		"中心位条件满足"
+		evaluator.evaluate({"type": "chosen_in_center"}, state, 0, null, {"chosen_slot": 4}),
+		"左侧中心位条件满足"
 	)
+	a.check(evaluator.evaluate({"type": "chosen_in_center"}, state, 0, null, {"chosen_slot": 5}), "右侧中心位条件满足")
+	a.check(not evaluator.evaluate({"type": "chosen_in_center"}, state, 0, null, {"chosen_slot": 3}), "中央两格之外不再算中心")
 	a.check(
 		evaluator.evaluate({"type": "x_range"}, state, 0, null, {"x": 5}),
 		"X 落在范围内满足"

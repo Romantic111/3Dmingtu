@@ -34,9 +34,19 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
+	var own_row := battle.get_node("BoardRow0")
+	var enemy_row := battle.get_node("BoardRow1")
+	_check(own_row.get_child_count() == 10 and enemy_row.get_child_count() == 10, "两排各有 10 个槽位")
+	var own_last := own_row.get_node("cell_9") as Control
+	var enemy_last := enemy_row.get_node("cell_9") as Control
+	_check(own_last.get_global_rect().get_center().x == enemy_last.get_global_rect().get_center().x, "第 10 格上下对齐")
 	var own: Control = battle.get_node("HeroPanel0")
 	var enemy: Control = battle.get_node("HeroPanel1")
 	_check(own.get_rect().get_center().x == enemy.get_rect().get_center().x, "双方英雄卡沿战场中轴对齐")
+	var skill := battle.get_node("SkillButton") as Button
+	_check(skill.get_global_rect().get_center().y == own.get_global_rect().get_center().y, "技能徽章沿英雄中线居右")
+	_check(skill.get_global_rect().position.x >= own.get_global_rect().end.x and not skill.disabled, "己方技能徽章可用")
+	_check(own.find_child("HealthLabel", true, false).global_position.x < own.get_global_rect().get_center().x, "英雄血量放在左上")
 	var portrait := own.get_node("HeroIllustration") as TextureRect
 	_check(portrait.texture != null and portrait.texture.resource_path.ends_with("hero_huangquan.png"), "英雄卡使用黄泉新头像")
 	var hand = battle._hand_box

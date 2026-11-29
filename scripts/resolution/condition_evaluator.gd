@@ -56,7 +56,7 @@ func evaluate(
 		"chosen_died":
 			return bool(context.get("chosen_died", false))
 		"chosen_in_center":
-			return int(context.get("chosen_slot", -1)) == 3
+			return int(context.get("chosen_slot", -1)) in YXPlayerState.CENTER_SLOTS
 		"x_range":
 			var x := int(context.get("x", 0))
 			var values: Array = condition.get("range", [1, 12])

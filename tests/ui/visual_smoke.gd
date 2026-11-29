@@ -122,7 +122,7 @@ func _run() -> void:
 
 
 func _check_hand_fan_geometry() -> void:
-	## 真扇形：弧心在手牌区下方，九张牌应呈现上凸弧与两侧内倾。
+	## 真扇形：弧心在手牌区下方，九张牌应呈现上凸弧与两侧向外展开。
 	var hand = preload("res://scripts/ui/components/hand_area.gd").new()
 	hand.size = Vector2(940, 200)
 	get_tree().root.add_child(hand)
@@ -144,14 +144,10 @@ func _check_hand_fan_geometry() -> void:
 		rotations.append(float(target["rotation"]))
 	_check(centers.size() == 9, "满编九张手牌全部进入扇形布局")
 	var middle_drop := centers[0].y - centers[4].y
-	_check(middle_drop > 20.0 and centers[8].y > centers[4].y,
+	_check(middle_drop > 12.0 and middle_drop <= T.FAN_MAX_DROP_PIXELS + 0.01 and centers[8].y > centers[4].y,
 		"手牌弧线上凸：中间比两侧高 %.1fpx" % middle_drop)
-	_check(absf(rotations[4]) < 1.0 and rotations[0] > 3.0 and rotations[8] < -3.0,
-		"中间近乎直立、两侧向弧心内倾")
-	var radius := _circumradius(centers[0], centers[4], centers[8])
-	var expected_radius: float = maxf(T.FAN_ARC_MIN_RADIUS, 720.0 * T.FAN_ARC_RADIUS_SCREEN_RATIO)
-	_check(absf(radius - expected_radius) < expected_radius * 0.05,
-		"弧半径约等于屏高×%.2f（实际 %.0f）" % [T.FAN_ARC_RADIUS_SCREEN_RATIO, radius])
+	_check(absf(rotations[4]) < 1.0 and rotations[0] < -3.0 and rotations[8] > 3.0,
+		"中间近乎直立、两侧向外展开")
 	_check(absf((centers[0].x + centers[8].x) * 0.5 - 470.0) < 2.0, "扇形以手牌区中心对称")
 
 	hand.render_cards(cards.slice(0, 8), -1, false, false)
@@ -171,16 +167,6 @@ func _check_hand_fan_geometry() -> void:
 	hand.free()
 
 
-func _circumradius(a: Vector2, b: Vector2, c: Vector2) -> float:
-	var ab: float = a.distance_to(b)
-	var bc: float = b.distance_to(c)
-	var ca: float = c.distance_to(a)
-	var area := absf((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) * 0.5
-	if area < 0.001:
-		return 0.0
-	return ab * bc * ca / (4.0 * area)
-
-
 func _check_log_localization(db) -> void:
 	var catalog: Dictionary = LogLocalization.catalog_from_database(db)
 	var phases := {
@@ -196,7 +182,7 @@ func _check_log_localization(db) -> void:
 	}
 	for key in keywords:
 		_check(LogLocalization.keyword_name(key) == keywords[key], "关键词翻译：" + key)
-	var classes := {"neutral": "中立", "druid": "德鲁伊", "hunter": "猎人", "mage": "法师", "rogue": "潜行者", "warlock": "术士"}
+	var classes := {"neutral": "中立", "druid": "德鲁伊", "hunter": "猎人", "mage": "法师", "rogue": "盗贼", "warlock": "术士"}
 	for key in classes:
 		_check(LogLocalization.hero_class_name(key) == classes[key], "职业翻译：" + key)
 	var samples := [

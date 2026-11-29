@@ -4,12 +4,13 @@ extends Control
 signal return_requested
 ## 硬性契约：本界面绝不触碰 GameState；只读 MatchController.get_view() 快照渲染，
 ## 所有操作通过 issue_command 发出，刷新通过 subscribe 事件驱动。
-## 功能：手牌区 / 战场 7 位 / 英雄区 / 牌库弃牌计数 / 发现抉择弹窗 / 目标高亮 /
+## 功能：手牌区 / 战场 10 位 / 英雄区 / 牌库弃牌计数 / 发现抉择弹窗 / 目标高亮 /
 ##       日志面板 / 结束回合 / 投降 / 热座交接遮罩。
 
 const Factory = preload("res://scripts/ui/ui_factory.gd")
 const A = preload("res://scripts/ui/asset_registry.gd")
 const P := preload("res://scripts/ui/px_theme.gd")
+const HeroSkillButton = preload("res://scripts/ui/components/hero_skill_button.gd")
 const HeroPanelView = preload("res://scripts/ui/components/hero_panel.gd")
 const BoardSlotView = preload("res://scripts/ui/components/board_slot.gd")
 const CardView = preload("res://scripts/ui/components/card_view.gd")
@@ -28,11 +29,11 @@ const AiStrategy = preload("res://scripts/ai/ai_strategy.gd")
 const AiTuning = preload("res://scripts/ai/ai_tuning.gd")
 const T = preload("res://scripts/ui/interaction_tuning.gd")
 
-## 石拱实测（1280×720）：拱心 x、拱位 112.2×99.5、两排上沿；随从卡 95×106。
+## 两排槽位共用同一组横坐标，确保对位效果与画面一致。
 const SLOT_START_X := 0.044
-const SLOT_STEP_X := 0.108
+const SLOT_STEP_X := 0.076
 const SLOT_TOP_Y := [0.425, 0.211]
-const SLOT_W_RATIO := 0.081
+const SLOT_W_RATIO := 0.074
 const SLOT_H_RATIO := 0.132
 const SPELL_DROP_ZONE := Rect2(0.04, 0.20, 0.76, 0.37)
 
@@ -52,7 +53,7 @@ var _attacked_instances: Dictionary = {}
 var _hero_power_uses: Dictionary = {}
 
 # 区域节点引用
-var _board_nodes: Dictionary = {}       # "p0_s0".."p1_s6" -> Panel
+var _board_nodes: Dictionary = {}       # "p0_s0".."p1_s9" -> Panel
 var _hand_box: Control = null
 var _hand_panel: Panel = null
 var _log_box: VBoxContainer = null
@@ -60,7 +61,7 @@ var _untranslated_label: Label = null
 var _log_catalog: Dictionary = {}
 var _status_label: Label = null
 var _feedback_label: Label = null
-var _skill_button: Button = null
+var _skill_buttons: Array[Button] = []
 var _end_button: Button
 var _cancel_button: Button
 var _overlay: Control = null
@@ -119,6 +120,7 @@ func _exit_tree() -> void:
 
 func _build_layout() -> void:
 	Factory.clear_children(self)
+	_skill_buttons.clear()
 	_camera = Camera2D.new()
 	_camera.name = "BattleCamera"
 	_camera.position = get_viewport_rect().size * 0.5
@@ -163,8 +165,8 @@ func _build_layout() -> void:
 	_board_row(1)
 	_board_row(0)
 	_player_hero()
-	_build_counts(1, self, 0.48, 0.05, 0.61, 0.14)
-	_build_counts(0, self, 0.48, 0.59, 0.61, 0.68)
+	_build_counts(1, self, 0.565, 0.05, 0.61, 0.14)
+	_build_counts(0, self, 0.565, 0.585, 0.61, 0.645)
 
 	var hand_panel := Factory.menu_panel()
 	Factory.set_anchors(hand_panel, 0.04, 0.745, 0.81, 0.988)
@@ -181,6 +183,7 @@ func _build_layout() -> void:
 	_hand_box.card_detail_requested.connect(_on_hand_detail_requested)
 	_hand_box.card_detail_released.connect(_on_hand_detail_released)
 	_hand_box.card_landed.connect(func(_iid: int): _impact.shake())
+	_hand_box.played_card_landed.connect(_on_played_card_landed)
 	var feedback := Factory.menu_panel()
 	add_child(feedback)
 	Factory.set_anchors(feedback, 0.044, 0.361, 0.799, 0.416)
@@ -211,12 +214,19 @@ func _build_layout() -> void:
 	side.add_child(surrender_btn)
 	Factory.set_anchors(surrender_btn, 0.06, 0.914, 0.94, 0.975)
 
-	var skill_btn := Factory.menu_button("英雄技能", Vector2(150, 42))
-	skill_btn.name = "SkillButton"
-	skill_btn.position = Vector2(731, 420)
-	skill_btn.pressed.connect(_on_hero_power)
-	add_child(skill_btn)
-	_skill_button = skill_btn
+	for side_index in 2:
+		var skill_btn := HeroSkillButton.new()
+		skill_btn.name = "SkillButton" if side_index == 0 else "OpponentSkillButton"
+		add_child(skill_btn)
+		var center_y := 0.65035 if side_index == 0 else 0.11135
+		Factory.set_anchors(skill_btn, 0.512, center_y, 0.512, center_y)
+		skill_btn.offset_left = -32
+		skill_btn.offset_top = -32
+		skill_btn.offset_right = 32
+		skill_btn.offset_bottom = 32
+		if side_index == 0:
+			skill_btn.pressed.connect(_on_hero_power)
+		_skill_buttons.append(skill_btn)
 	_build_mana()
 
 	var log_toggle := Factory.menu_button("战斗日志  ＋", Vector2(0, 34))
@@ -309,14 +319,14 @@ func _player_hero() -> void:
 
 
 func _board_row(side: int) -> void:
-	## 战场 7 位贴背景石拱：side 0=当前玩家(下)，1=对手(上)，座位随交接轮换。
+	## 战场 10 位贴背景石拱：side 0=当前玩家(下)，1=对手(上)，座位随交接轮换。
 	var row := Control.new()
 	row.name = "BoardRow%d" % side
 	row.set_anchors_preset(Control.PRESET_FULL_RECT, false)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(row)
 	var top: float = float(SLOT_TOP_Y[side])
-	for slot in 7:
+	for slot in YXPlayerState.BATTLEFIELD_SLOTS:
 		var cell := BoardSlotView.new()
 		cell.setup_slot(slot)
 		cell.name = "cell_%d" % slot
@@ -365,7 +375,7 @@ func _build_mana() -> void:
 	mana.name = "ManaPanel"
 	mana.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(mana)
-	Factory.set_anchors(mana, 0.572, 0.651, 0.72, 0.733)
+	Factory.set_anchors(mana, 0.61, 0.645, 0.76, 0.72)
 	var crystal := Factory.icon("mana", Vector2(26, 26), P.C_MANA)
 	crystal.position = Vector2(0, 2)
 	crystal.size = Vector2(26, 26)
@@ -432,7 +442,7 @@ func _refresh(view: Dictionary, clear_selection: bool = true) -> void:
 
 	for side in 2:
 		var player_index := active if side == 0 else 1 - active
-		for slot in 7:
+		for slot in YXPlayerState.BATTLEFIELD_SLOTS:
 			var cell: Panel = _board_nodes.get("p%d_s%d" % [side, slot])
 			if cell == null:
 				continue
@@ -458,20 +468,24 @@ func _refresh(view: Dictionary, clear_selection: bool = true) -> void:
 			)
 
 	_render_hand(players, active, handoff, over)
+	for cell in _board_nodes.values():
+		var card := cell.get_child(0) as Control if cell.get_child_count() > 0 else null
+		if card != null and _hand_box.is_flying(int(card.get_meta("instance_id", -1))):
+			card.hide()
 	_render_counts(players, active)
 	_render_mana(players, active)
 	_render_log()
 	_render_pending(view, active, handoff)
 	_render_overlay(view, handoff, over)
-	var current: Dictionary = players[active]
-	var cost: Variant = current.get("hero_power_cost", 0)
-	var required_coins := 1 if str(cost) == "X" else int(cost)
 	var waiting := handoff or over or _ai_slots.has(active) or bool(view.get("pending_interaction", {}).get("active", false))
-	var hero := _database.get_hero(str(current.get("hero_id", "")))
-	var skill_data: Dictionary = current.get("hero_skill", hero.skill if hero != null else {})
-	var skill_name := str(skill_data.get("name", "")).strip_edges()
-	_skill_button.text = "%s · %s" % [skill_name if not skill_name.is_empty() else "英雄技能", str(cost)]
-	_skill_button.disabled = waiting or bool(current.get("hero_power_used", false)) or int(current.get("available_coins", 0)) < required_coins
+	for side in 2:
+		var player: Dictionary = players[active if side == 0 else 1 - active]
+		var skill: Dictionary = player.get("hero_skill", {})
+		var cost: Variant = player.get("hero_power_cost", 0)
+		var required_coins := 1 if str(cost) == "X" else int(cost)
+		var usable := side == 0 and not waiting and not bool(player.get("hero_power_used", false)) \
+			and int(player.get("available_coins", 0)) >= required_coins
+		_skill_buttons[side].display(player, skill, usable)
 	_end_button.disabled = waiting or _star_prayer_selecting
 	_cancel_button.disabled = waiting or not _has_selection()
 	if _feedback_label.text.is_empty():
@@ -907,11 +921,12 @@ func _on_hand_drag_ended(iid: int, pointer_position: Vector2, aiming: bool) -> v
 		_clear_interaction()
 		_set_feedback("未在合法区域松手，卡牌已弹回", true)
 		_refresh(_view, false)
-	_hand_box.animate_return(iid)
+	if _hand_box.get_card(iid) != null:
+		_hand_box.animate_return(iid)
 
 
 func _has_empty_own_slot() -> bool:
-	for slot in 7:
+	for slot in YXPlayerState.BATTLEFIELD_SLOTS:
 		var cell: Control = _board_nodes.get("p0_s%d" % slot)
 		if cell != null and cell.get_meta("attack_state", "") == "" and _slot_minion(0, slot).is_empty():
 			return true
@@ -919,7 +934,7 @@ func _has_empty_own_slot() -> bool:
 
 
 func _own_slot_at(point: Vector2) -> int:
-	for slot in 7:
+	for slot in YXPlayerState.BATTLEFIELD_SLOTS:
 		var cell: Control = _board_nodes.get("p0_s%d" % slot)
 		if cell != null and cell.get_global_rect().has_point(point) and _slot_minion(0, slot).is_empty():
 			return slot
@@ -945,7 +960,7 @@ func _legal_target_at(point: Vector2) -> Dictionary:
 		if _legal_targets.has(key):
 			return _legal_targets[key].duplicate(true)
 	for side in 2:
-		for slot in 7:
+		for slot in YXPlayerState.BATTLEFIELD_SLOTS:
 			var cell: Control = _board_nodes.get("p%d_s%d" % [side, slot])
 			if cell == null or not cell.get_global_rect().has_point(point):
 				continue
@@ -1175,13 +1190,46 @@ func _issue_play_card(chosen: Dictionary = {}) -> void:
 	}
 	if not chosen.is_empty():
 		command["chosen"] = chosen
+	var iid := _selected_hand_instance
+	_hand_box.prepare_play(iid, _play_destination(chosen))
 	var result := _controller.issue_command(command)
+	_hand_box.clear_prepared_play(iid)
 	if bool(result.get("ok", false)):
 		_clear_interaction()
 		_set_feedback("")
 	else:
 		_set_feedback(str(result.get("reason", "出牌失败")), true)
 	_refresh(_view, false)
+
+
+func _play_destination(chosen: Dictionary) -> Vector2:
+	if _pending_play_slot >= 0:
+		var slot: Control = _board_nodes["p0_s%d" % _pending_play_slot]
+		return slot.get_global_rect().get_center()
+	if str(chosen.get("type", "")) == "minion":
+		var minion := _find_board_card(int(chosen.get("instance_id", -1)))
+		if minion != null:
+			return minion.get_global_rect().get_center()
+	if str(chosen.get("type", "")) == "hero":
+		var side := 0 if int(chosen.get("player", _view["active_index"])) == int(_view["active_index"]) else 1
+		return get_node("HeroPanel%d" % side).get_global_rect().get_center()
+	return get_global_rect().position + get_global_rect().size * Vector2(0.42, 0.39)
+
+
+func _on_played_card_landed(iid: int) -> void:
+	var summoned := _find_board_card(iid)
+	if summoned != null:
+		summoned.show()
+		_summon_impact(summoned, iid)
+	else:
+		_impact.shake()
+
+
+func _summon_impact(card: Control, iid: int) -> void:
+	card.set_meta("landing_freeze_seconds", T.LANDING_FREEZE_SECONDS)
+	_impact.shake()
+	if str(_find_minion_view(iid).get("rarity", "")) == "legendary":
+		_fx.legendary(card)
 
 
 func _on_hero_power() -> void:
@@ -1276,12 +1324,10 @@ func _play_event_effects(logs: Array, previous: Dictionary) -> void:
 				if minion != null:
 					_fx.hit(minion)
 			"minion_summoned":
-				var summoned := _find_board_card(int(data.get("instance_id", -1)))
-				if summoned != null:
-					summoned.set_meta("landing_freeze_seconds", T.LANDING_FREEZE_SECONDS)
-					_impact.shake()
-					if str(_find_minion_view(int(data.get("instance_id", -1))).get("rarity", "")) == "legendary":
-						_fx.legendary(summoned)
+				var iid := int(data.get("instance_id", -1))
+				var summoned := _find_board_card(iid)
+				if summoned != null and not _hand_box.is_flying(iid):
+					_summon_impact(summoned, iid)
 	_play_removed_minion_effects(previous)
 
 
@@ -1310,7 +1356,7 @@ func _find_hand_button(instance_id: int) -> Button:
 
 func _find_board_card(instance_id: int) -> Control:
 	for side in 2:
-		for slot in 7:
+		for slot in YXPlayerState.BATTLEFIELD_SLOTS:
 			var cell := get_node_or_null("BoardRow%d/cell_%d" % [side, slot])
 			if cell == null:
 				continue

@@ -4,7 +4,8 @@ extends RefCounted
 
 
 const HAND_LIMIT := 10
-const BATTLEFIELD_SLOTS := 7
+const BATTLEFIELD_SLOTS := 10
+const CENTER_SLOTS := [4, 5]
 const BASE_COIN_CAP := 3
 const MAX_COIN_CAP := 12
 
