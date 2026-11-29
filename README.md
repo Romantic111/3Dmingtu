@@ -2,7 +2,14 @@
 
 暗黑像素风卡牌对战游戏。选择英雄与卡组，使用杀币召唤随从、施放法术，在回合交替中击败对手。
 
-![异学命途局内对战](docs/media/battle-preview.png)
+![当前版本对战演示，展示六边形场上随从与三类传说卡框](docs/media/battle-preview.png)
+
+<details>
+<summary>查看当前版本的传说卡牌图鉴</summary>
+
+![随从、法术、装备的传说卡框及新版插画](docs/media/catalog-legendary.png)
+
+</details>
 
 ## 开始游戏
 
@@ -36,6 +43,8 @@ godot --headless --path . --script res://tests/test_ui_integration.gd
 
 Windows 导出使用 **Windows Desktop Debug (exe)** 预设。安装与编辑器版本一致的导出模板后，参照[导出说明](docs/export_guide.md)生成单文件测试版。
 
-## 素材与字体
+## 授权与素材
 
-第三方素材的来源、授权文本和发布注意事项见[第三方素材说明](THIRD_PARTY_NOTICES.md)。
+本项目的源码及项目美术按 [GNU GPL v3.0](LICENSE)（GPL-3.0-only）发布。主要游戏插画和暗黑界面美术为本项目生成素材。
+
+随仓库分发的第三方字体、音效、图标及备用素材继续适用各自的授权。来源和授权文件见[第三方素材说明](THIRD_PARTY_NOTICES.md)。
