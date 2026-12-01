@@ -11,6 +11,8 @@ var remaining_durability: int = 0
 var corrupted: bool = false
 var twin_copy: bool = false
 var expires_at_end: bool = false
+var revision_used: bool = false
+var choice_fragment: bool = false
 
 
 static func create(def: YXCardDef, owner: int, instance_id: int, zone: String = "deck") -> YXCardInstance:

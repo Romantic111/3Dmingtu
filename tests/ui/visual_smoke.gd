@@ -34,7 +34,7 @@ func _run() -> void:
 	var start = StartScreenScene.instantiate()
 	get_tree().root.add_child(start)
 	start.setup(db, decks)
-	_check(start._hero_buttons.size() == 9, "开局显示九名英雄")
+	_check(start._hero_buttons.size() == 10, "开局显示十名英雄")
 	start._choose_hero("hero_huangquan")
 	_check(start._deck_buttons.size() > 0, "英雄选择联动预组列表")
 	print("[SCENE] 开局：2列×4行英雄卡；右侧预组；底部熔金开始按钮。")
@@ -47,6 +47,7 @@ func _run() -> void:
 		 decks.get_cards(decks.get_decks_for_hero("hero_aoruilian")[0])],
 		20250101, 0, false
 	)
+	controller.state.players[0].hand.push_front(controller.state.make_card(db.get_card("min_shizhezhe"), 0, "hand"))
 	controller.subscribe(func(event: String, _payload: Dictionary):
 		if event == "state_changed":
 			_state_events += 1)
@@ -57,7 +58,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	_check(battle.get_node_or_null("HolopixBackground") != null, "对战背景使用 v2 牌桌")
 	var iid := _hand_id(battle, "拾荒者")
-	_check(iid > 0, "固定种子找到测试随从")
+	_check(iid > 0, "测试手牌包含可出牌随从")
 	var hand_button := _hand_button(battle, iid)
 	_check(hand_button != null and hand_button.get_theme_stylebox("normal") is StyleBoxTexture,
 		"手牌使用 StyleBoxTexture 九宫外框")

@@ -160,8 +160,10 @@ func _test_xiaoyan_all_minions(a) -> void:
 	var c := _make_controller("hero_xiaoyan")
 	var own := _summon(c, 0, 0)
 	var enemy := _summon(c, 1, 0)
+	var own_before := own.health
+	var enemy_before := enemy.health
 	a.check(not bool(c.get_hero_power_targeting(0)["required"]), "萧炎全体伤害技能不需要目标")
 	var result := c.issue_command({"type": "hero_power", "player": 0})
 	a.check(bool(result.get("ok", false)), "萧炎技能使用成功")
-	a.equal(own.health, 1, "己方随从受到 1 点伤害")
-	a.equal(enemy.health, 1, "敌方随从受到 1 点伤害")
+	a.equal(own.health, own_before - 1, "己方随从受到 1 点伤害")
+	a.equal(enemy.health, enemy_before - 1, "敌方随从受到 1 点伤害")

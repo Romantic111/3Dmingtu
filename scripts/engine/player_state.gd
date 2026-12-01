@@ -33,6 +33,7 @@ var pending_spell_damage: int = 0
 var spell_damage: int = 0
 var last_turn_damage_taken: int = 0
 var damage_taken_this_turn: int = 0
+var hero_hit_this_turn: bool = false
 var copy_enemy_plays_on_turn: int = -1
 var coin_cap_reduction: int = 0
 var temporary_attack: int = 0
@@ -47,6 +48,20 @@ var equipment: YXCardInstance = null
 var shadow_priest: bool = false
 var hero_skill_override: Dictionary = {}
 var cards_played_this_turn: int = 0
+var minion_cards_played_this_turn: int = 0
+var spell_schools_this_turn: Dictionary = {}
+var spell_schools_used: Dictionary = {}
+var revision_turns: Dictionary = {}
+var spell_discount_on_turn: int = -1
+var scheduled_spell_discount: int = 0
+var next_skill_minion_damage_bonus: int = 0
+var fire_quest_stages: int = 0
+var dead_undead: Array[YXCardDef] = []
+var dead_undead_this_turn: int = 0
+var dead_beasts_this_turn: int = 0
+var soul_seeds_died: int = 0
+var friendly_life_damage_taken: int = 0
+var beast_bounties: Dictionary = {}
 var temporary_spell_discount: int = 0
 var coin_cap_growth: int = 0
 var hero_power_available: bool = true
@@ -69,6 +84,8 @@ var choose_mode_modifier: Dictionary = {}
 var first_choice_actions_this_turn: Array = []
 var first_choice_turn: int = -1
 var first_choice_target: Variant = null
+var first_choice_source: Variant = null
+var first_choice_spell: bool = false
 
 
 static func create(hero: YXHeroDef, index: int) -> YXPlayerState:
@@ -154,7 +171,7 @@ func add_drawn_card(card: YXCardInstance, actual_draw: bool = false) -> String:
 	return "hand"
 
 
-func take_damage(amount: int) -> int:
+func take_damage(amount: int, source_owner: int = -1) -> int:
 	## 伤害原语：护甲先扣，再扣生命；返回实际生命损失量。
 	if amount <= 0 or (damage_guard.is_valid() and bool(damage_guard.call(amount))):
 		return 0
@@ -162,7 +179,10 @@ func take_damage(amount: int) -> int:
 	armor -= absorbed
 	var health_loss: int = amount - absorbed
 	health -= health_loss
+	hero_hit_this_turn = true
 	damage_taken_this_turn += health_loss
+	if source_owner == player_index:
+		friendly_life_damage_taken += health_loss
 	return health_loss
 
 

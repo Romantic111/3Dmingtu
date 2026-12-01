@@ -18,7 +18,7 @@ func _run() -> void:
 	deck.resize(30)
 	deck.fill("min_youlang")
 	_check(controller.start_match(["hero_feitong", "hero_huangquan"], [deck, deck], 113, 0), "支持绯瞳开局")
-	_check(db.heroes.size() == 9 and db.heroes.values().all(func(hero): return hero.health == 30), "九位英雄均为 30 生命")
+	_check(db.heroes.size() == 10 and db.heroes.values().all(func(hero): return hero.health == 30), "十位英雄均为 30 生命")
 
 	var opening := controller.get_view(0)
 	var original: int = opening["pending_interaction"]["cards"][0]["instance_id"]

@@ -31,10 +31,10 @@ func run() -> int:
 	return a.finish()
 
 func _test_counts(a, db) -> void:
-	a.equal(db.heroes.size(), 9, "英雄数量为 9")
-	a.equal(db.cards.size(), 294, "卡库含145张随从、147张法术和2张装备")
-	a.equal(db.tokens.size(), 20, "内嵌衍生随从数量为20")
-	a.equal(db.source_counts.get("total"), 323, "总条目为323")
+	a.equal(db.heroes.size(), 10, "英雄数量为 10")
+	a.equal(db.cards.size(), 295, "卡库含146张随从、147张法术和2张装备")
+	a.equal(db.tokens.size(), 24, "内嵌衍生随从数量为24")
+	a.equal(db.source_counts.get("total"), 329, "总条目为329")
 	a.equal(db.system_cards.size(), 1, "系统牌只有哈气")
 	var haqi = db.get_card("sys_haqi")
 	a.not_null(haqi, "哈气已内嵌")
@@ -70,7 +70,7 @@ func _test_minion_text(a, db) -> void:
 		var text := str(card.raw.get("text", "")).strip_edges()
 		if text.is_empty():
 			missing.append(card.id)
-	a.equal(minions, 145, "可收集随从数量为145")
+	a.equal(minions, 146, "可收集随从数量为146")
 	a.check(missing.is_empty(), "全部可收集随从都有玩家文本，缺失：" + ", ".join(missing))
 	a.check(str(db.get_card("min_shizhezhe").raw.get("text", "")).find("战吼") >= 0, "示例随从文本包含战吼描述")
 
@@ -141,12 +141,8 @@ func _test_target_inheritance(a, db) -> void:
 	var wind = db.get_card("min_fengyinlong").effects[0].actions[0]
 	a.check(wind.target is Dictionary and wind.target.get("scope") == "chosen", "风吟龙继承单个友方龙目标")
 	a.equal(wind.target.get("filter"), "friendly_dragon", "风吟龙目标过滤器正确")
-	var third = db.get_card("min_sandaihuolongwang").effects[0].actions[0]
-	a.check(third.target is Dictionary and third.target.get("scope") == "all", "三代火龙王继承全体目标")
-	a.equal(third.target.get("filter"), "friendly_other_dragon", "三代火龙王强化其他龙")
-	var light = db.get_card("min_guangzhidihuangzhanlong").effects[0].actions[0]
-	a.equal(light.target.get("filter"), "friendly_other_dragon", "光之帝皇战龙强化其他龙")
-	a.equal(light.get("health"), 1, "光之帝皇战龙保留 +1 生命")
+	var delegated = db.get_card("min_sandaihuolongwang").effects[0].actions[0]
+	a.equal(delegated.get("type"), "minion_tactic", "三代火龙王使用有数量限制的战吼")
 	var night = db.get_card("min_yesha").effects[0].actions[0]
 	a.equal(night.target, "self", "无效果目标的随从动作默认 self")
 	var soul_fire = db.get_card("spl_hunhuo_dianran").effects[0].actions[0]
@@ -162,9 +158,9 @@ func _test_coin_modes(a, db) -> void:
 	var strict = db.get_card("spl_yinhun_zhou").effects[0].actions[1]
 	a.equal(strict.get("cap_rule"), "strict_no_overflow", "引魂咒使用严格上限模式")
 	a.check(strict.get("strict_no_overflow") == true, "引魂咒显式 strict_no_overflow:true")
-	var bounty = db.get_card("min_shangjinfabuyuan").effects[1].actions[0]
-	a.equal(bounty.get("cap_rule"), "strict_no_overflow", "通用临时杀币不突破最大上限")
-	a.check(bounty.get("strict_no_overflow") == false, "通用临时杀币显式关闭严格模式")
+	var generic = YXEffectBlock.normalize_action({"type": "gain_coin", "kind": "temp"}, null, "fixture", "minion", false)
+	a.equal(generic.get("cap_rule"), "strict_no_overflow", "通用临时杀币不突破最大上限")
+	a.check(generic.get("strict_no_overflow") == false, "通用临时杀币显式关闭严格模式")
 	var haqi = db.get_card("sys_haqi").effects[0].actions[0]
 	a.equal(haqi.get("cap_rule"), "allow_overflow", "哈气允许满额临时杀币")
 	var star = db.get_hero("hero_jisi")
@@ -173,7 +169,7 @@ func _test_coin_modes(a, db) -> void:
 
 func _test_raw_preservation(a, db) -> void:
 	var wind = db.get_card("min_fengyinlong")
-	a.equal(wind.raw.effects[0].actions[0].target, "effect_target", "raw 保留 v0.1.2 原始继承标记")
+	a.equal(wind.raw.effects[0].actions[0].target.get("filter"), "friendly_dragon", "raw 保留风吟龙的目标过滤器")
 	var sha = FileAccess.get_sha256(LIBRARY_PATH)
 	a.equal(sha.length(), 64, "卡库文件可计算 SHA256，供交付比对")
 

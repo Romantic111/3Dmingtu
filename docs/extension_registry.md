@@ -52,12 +52,19 @@
 | action.type | `attack_from_health`, `damage_by_health`, `copy_enemy_deck` | 心灵之火、圣光炸弹的数值处理，以及思维窃取的牌库镜像 |
 | action.type | `return_minions`, `silence_minions`, `control_minion` | 消失、心灵尖啸、群体驱散、精神控制等效果 |
 | action.type | `increase_coin_cap`, `blade_flurry`, `summon_random_tribe` | 野性成长、剑刃乱舞、虚空召唤者等牌的资源及召唤效果 |
+| action.type | `fill_with_hakimi` | 王秀丽的战吼先填满己方空位，再结算新召唤哈基米的攻击 |
+| action.type | `minion_tactic` | 本轮随从改版的复合条件。处理器复用现有伤害、治疗、发现、召唤与抉择，规则见 `scripts/resolution/minion_tactics.gd` |
+| action.type | `healing_to_damage_capped`、`beast_rush_aura`、`attack_hero_armor_strip` | 奥金尼转伤额度、苔原犀牛的突袭光环、战鹰攻击英雄前移除护甲 |
+| action.type | `no_solo_hero_attack`、`minion_only_first_attack` | 猎豹与奥蕾莉亚的攻击目标限制 |
+| trigger | `friendly_choice_played`、`after_minion_combat`、`before_reborn` | 出牌抉择、随从交战和首次复生前的事件 |
+| action field | `borrow_minion.turns` | 临时控制的持续时间，按控制者的后续回合计数。缺省时于本回合结束归还 |
 | action.type | `healing_to_damage`, `adjacent_attack_aura`, `beast_charge_aura` | 奥金尼灵魂祭司、恐狼前锋、苔原犀牛的持续效果 |
 | trigger | `friendly_healed`, `self_damaged`, `friendly_beast_died`, `friendly_spell_cast`, `own_turn_ended` | 北郡牧师、苦痛侍僧、食腐土狼、无羁元素等随从的触发时机 |
 | target | `chosen_hero`, `all_other_minions`, `all_other_characters`, `all_other_friendly_minions`, `random_enemy_minion` | 指定英雄、排除来源随从，以及随机选取敌方随从 |
 | target.filter | `healthy_minion`, `wounded_minion`、攻击力下限 | 背刺、斩杀与暗言术：灭的目标要求 |
 | choose_one.target_after_choice | `true` | 愤怒、横扫、星辰坠落先选择分支，再按分支选择目标 |
 | keywords | `counterspell` | 法力干扰的反制 |
+| keywords | `random_minion_attack` | 哈基米在己方回合开始时自动攻击一个随机随从，候选包括友方随从 |
 | classes | `ranger` | 奥蕾莉亚·风行者等随从的职业为游侠 |
 
 ## 不注册的内容

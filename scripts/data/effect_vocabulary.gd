@@ -6,7 +6,7 @@ const BASE_TRIGGERS = [
 	"battlecry", "deathrattle", "on_play", "passive", "hero_power",
 	"after_play_minion", "on_friendly_kill_marked", "on_attack_minion", "on_draw",
 ]
-const EXTENSION_TRIGGERS = ["opponent_play_card", "friendly_healed", "self_damaged", "friendly_beast_died", "friendly_spell_cast", "own_turn_ended"]
+const EXTENSION_TRIGGERS = ["opponent_play_card", "friendly_healed", "self_damaged", "friendly_beast_died", "friendly_spell_cast", "own_turn_ended", "friendly_choice_played", "before_reborn", "after_minion_combat"]
 
 const CONDITION_TYPES = [
 	"used_hero_power_this_turn", "played_choose_card_this_turn",
@@ -40,6 +40,9 @@ const EXTENSION_ACTION_TYPES = [
 	"healing_to_damage", "adjacent_attack_aura", "beast_charge_aura", "feitong_wisdom",
 	"aura_until_next_turn", "heal_full", "spell_damage_aura",
 	"on_play_choose_card_add_remaining_options_copy",
+	"fill_with_hakimi",
+	"minion_tactic", "attack_hero_armor_strip", "no_solo_hero_attack", "minion_only_first_attack",
+	"healing_to_damage_capped", "beast_rush_aura",
 ]
 
 const BASE_DURATIONS = [
@@ -49,7 +52,7 @@ const EXTENSION_DURATIONS = ["own_next_2_turns"]
 
 const TARGETS = [
 	"self", "chosen", "effect_target", "chosen_minion", "chosen_friendly_minion",
-	"chosen_hero", "all_other_minions", "all_other_characters", "all_other_friendly_minions", "random_enemy_minion",
+	"chosen_hero", "chosen_friendly_character", "all_other_minions", "all_other_characters", "all_other_friendly_minions", "random_enemy_minion",
 	"all_characters", "all_friendly_characters", "all_minions", "all_enemy_minions", "all_friendly_minions", "own_hero",
 	"enemy_hero", "opponent_hero", "opponent", "own_hand", "drawn_card",
 	"opponent_played_card", "opposite_of_chosen", "adjacent_of_chosen",
@@ -57,13 +60,14 @@ const TARGETS = [
 const TARGET_SCOPES = ["chosen", "all", "all_other_minions", "event_source"]
 const TARGET_FILTERS = [
 	"friendly_dragon", "friendly_other_dragon", "enemy_minion", "minion",
-	"healthy_minion", "wounded_minion", "hunzhong_on_board", "friendly_beast", "friendly_demon", "frozen_minion", "weak_enemy_minion",
+	"healthy_minion", "wounded_minion", "hunzhong_on_board", "friendly_beast", "friendly_demon", "friendly_minion", "frozen_minion", "weak_enemy_minion", "borrowable_enemy_beast", "combo_wounded_enemy",
 ]
 const KEYWORDS = [
 	"taunt", "charge", "rush", "battlecry", "deathrattle", "reborn",
 	"discover", "choose_one", "evade", "silence", "remove", "trample",
 	"mirror", "elusive", "freeze", "flying", "resonance", "stealth", "windfury", "corrupt", "secret", "quest", "questline",
 	"counterspell", "sidequest", "twinspell", "cast_when_drawn",
+	"random_minion_attack", "elusive",
 ]
 const CLASSES = ["warlock", "mage", "hunter", "rogue", "druid", "warrior", "priest", "shaman", "ranger", "neutral"]
 const RARITIES = ["basic", "common", "rare", "epic", "legendary"]

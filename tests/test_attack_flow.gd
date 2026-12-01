@@ -140,7 +140,7 @@ func _test_taunt_and_stealth_target_legality(a) -> void:
 	var attack_taunt = attack.attack(attacker, "minion", 1)
 	a.check(attack_taunt["ok"], "可以攻击嘲讽随从")
 	a.check(taunt.is_dead(), "嘲讽随从受到攻击死亡")
-	a.check(attacker.is_dead(), "攻击者受到嘲讽随从反击死亡")
+	a.equal(attacker.health, 1, "新版幼狼受到1点反击后仍存活")
 
 	# 潜行目标不能被指向性攻击。
 	var battle2 = _make_battle(5104)

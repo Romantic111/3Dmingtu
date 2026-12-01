@@ -17,6 +17,10 @@ func run() -> int:
 	_mana_and_combo(a)
 	_minion_abilities(a)
 	_zone_and_spell_passives(a)
+	_test_wangxiuli(a)
+	_test_sylvan_ranger(a)
+	_test_balance_changes(a)
+	_test_reviewed_minion_limits(a)
 	return a.finish()
 
 
@@ -97,9 +101,9 @@ func _targeted_choices(a) -> void:
 	m.issue_command({"type": "choice_pick", "index": 1})
 	var enemy := _board(m, "min_v2_bone_drake", 1, 0)
 	a.check(_play(m, "spl_v2_swipe").ok and m.issue_command({"type": "choice_pick", "index": 0}).ok, "横扫先选分支后选目标")
-	a.check(m.get_active_view()["pending_interaction"]["public"] and enemy.health == 5, "选择目标前不提前结算")
+	a.check(m.get_active_view()["pending_interaction"]["public"] and enemy.health == 6, "选择目标前不提前结算")
 	m.issue_command({"type": "choice_pick", "index": 0})
-	a.equal(enemy.health, 1, "横扫对选中的随从造成4点伤害")
+	a.equal(enemy.health, 2, "横扫对选中的随从造成4点伤害")
 	_play(m, "spl_v2_starfall")
 	m.issue_command({"type": "choice_pick", "index": 0})
 	a.equal(m.state.players[0].battlefield.filter(func(x): return x is YXMinionState and x.card_def.id == "tok_treant").size(), 2, "星辰坠落可选择召唤树人")
@@ -132,7 +136,7 @@ func _minion_abilities(a) -> void:
 	a.equal(m.state.minion_attack(attack_target), 5, "恐狼为相邻随从提供攻击")
 	_play(m, "spl_v2_inner_fire", attack_target)
 	m.state.players[0].battlefield[0] = null
-	a.equal(m.state.minion_attack(attack_target), 3, "心灵之火设置当前攻击为生命，邻接光环独立移除")
+	a.equal(m.state.minion_attack(attack_target), 4, "心灵之火设置当前攻击为生命，邻接光环独立移除")
 	var acolyte := _board(m, "min_v2_acolyte_of_pain", 1, 0)
 	var enemy_hand := m.state.players[1].hand.size()
 	_play(m, "spl_shengguang_shanxian", m.state.players[0])
@@ -150,9 +154,15 @@ func _minion_abilities(a) -> void:
 	m.issue_command({"type": "play_card", "instance_id": next_tide.instance_id, "slot": 3})
 	a.check(next_tide.corrupted and m.state.players[0].health == 21, "海潮祭司腐蚀后战吼回复6点")
 	var priest := _board(m, "min_v2_auchenai", 0, 4)
+	m.state.players[0].armor = 0
 	var before := m.state.players[0].health
 	_play(m, "spl_shengguang_shanxian", m.state.players[0])
 	a.equal(m.state.players[0].health, before - 2, "奥金尼转化恢复为等量伤害")
+	_board(m, "min_v2_auchenai", 0, 5)
+	_play(m, "spl_shengguang_shanxian", m.state.players[0])
+	a.equal(m.state.players[0].health, before - 4, "第二次恢复仍转化为伤害")
+	_play(m, "spl_shengguang_shanxian", m.state.players[0])
+	a.equal(m.state.players[0].health, before - 2, "多只奥金尼共享两次治疗转化额度")
 	a.check(dire_wolf.card_def.id != priest.card_def.id, "不同随从保留独立实例")
 
 
@@ -172,6 +182,109 @@ func _zone_and_spell_passives(a) -> void:
 	var enemy_deck := m.state.players[1].deck.size()
 	_play(m, "spl_v2_thoughtsteal")
 	a.check(m.state.players[0].hand.size() == own_hand + 2 and m.state.players[1].deck.size() == enemy_deck, "思维窃取生成镜像，不移走对手牌库卡")
+
+
+func _test_wangxiuli(a) -> void:
+	var m := _game()
+	var star := db.get_card("min_wangxiuli")
+	a.check(star.cost == 8 and star.attack == 1 and star.health == 8 and star.tribe == "human" and star.rarity == "legendary", "王秀丽是8费1/8传说人类")
+	for slot in range(1, 9):
+		_board(m, "min_v2_fel_reaver", 0, slot)
+	a.check(_play(m, star.id).ok, "从手牌打出王秀丽")
+	var summons := m.get_log_entries().filter(func(e): return e.event == "minion_summoned" and str(e.data.get("card_id", "")).begins_with("tok_hakimi_"))
+	a.check(summons.size() == 1 and summons[0].data.slot == 9, "哈基米只填补王秀丽入场后的空位")
+	var attacks := m.get_log_entries().filter(func(e): return e.event == "attack_declared")
+	a.check(attacks.size() == 1 and int(attacks[0].targets[0]) == 0 and int(attacks[0].targets[1]) == 0 and attacks[0].data.target_type == "minion", "没有敌方随从时立即攻击友方随从")
+	m = _game()
+	a.check(_play(m, star.id).ok, "空场可打出王秀丽")
+	summons = m.get_log_entries().filter(func(e): return e.event == "minion_summoned" and str(e.data.get("card_id", "")).begins_with("tok_hakimi_"))
+	a.equal(summons.size(), 9, "战吼先填满其余九格再攻击")
+	a.check(summons.all(func(e): return int(e.data.attack) in [1, 2, 3] and e.data.attack == e.data.health), "哈基米只使用1/1、2/2、3/3三档")
+	m = _game()
+	var cat := _board(m, "tok_hakimi_1", 0, 0)
+	var prey := _board(m, "min_v2_fel_reaver", 1, 0)
+	a.check(m.get_legal_targets(cat.instance_id).is_empty(), "哈基米禁止手动选择攻击目标")
+	_turn(m)
+	_turn(m)
+	a.equal(prey.health, 7, "下个己方回合开始，哈基米自动与敌方随从交战")
+	a.check(not m.state.players[0].battlefield.has(cat) and m.state.players[1].health == 30 and m.machine.queue.errors.is_empty(), "正常反击及死亡且不攻击英雄")
+
+
+func _test_sylvan_ranger(a) -> void:
+	var m := _game("hero_sylvan_ranger")
+	var beast := _board(m, "min_v2_dire_wolf", 1, 0)
+	var human := _board(m, "min_v2_senjin_guard", 1, 1)
+	var own := _board(m, "min_v2_dire_wolf", 0, 1)
+	var targeting := m.get_hero_power_targeting(0)
+	a.check(targeting.required and targeting.targets.size() == 1 and targeting.targets[0].instance_id == beast.instance_id, "动物交谈只能选择敌方野兽")
+	var command := {"type": "hero_power", "chosen": {"type": "minion", "instance_id": human.instance_id}}
+	a.check(not m.issue_command(command).ok and m.state.players[0].available_coins() == 3, "非法目标不消耗杀币")
+	command.chosen.instance_id = beast.instance_id
+	a.check(m.issue_command(command).ok and beast.owner_index == 0 and beast.summoning_sick and beast.card_instance.owner_index == 1, "动物交谈花2费暂时控制，原持有者不变")
+	a.equal(m.state.players[0].available_coins(), 1, "动物交谈消耗2枚杀币")
+	for _round in 5:
+		_turn(m)
+		_turn(m)
+		a.check(beast.owner_index == 0, "五个后续己方回合结束前保持控制")
+	_turn(m)
+	a.check(beast.owner_index == 1 and beast.borrowed_slot == -1 and m.state.players[1].battlefield.has(beast), "第五个后续己方回合结束归还野兽")
+	a.check(m.state.players[0].battlefield.has(own), "归还未影响己方野兽")
+
+
+func _test_balance_changes(a) -> void:
+	a.equal(db.get_card("spl_lieyan_shilian").cost, 2, "烈焰试炼为2费")
+	a.equal(db.get_hero("hero_feitong").skill.effects[0].actions[0].value, 5, "绯瞳技能依然造成5点伤害")
+	var m := _game()
+	a.check(_play(m, "min_aoxilisitiankonglong").ok, "天空龙入场")
+	var dragon: YXMinionState = m.state.players[0].battlefield[0]
+	a.equal(dragon.attack, 17, "满血天空龙的生命攻击加成最多+10")
+	m.state.players[0].health = 4
+	m._refresh_dynamic_minions()
+	a.equal(dragon.attack, 11, "英雄生命低于10时按实际血量计算")
+
+
+func _test_reviewed_minion_limits(a) -> void:
+	var m := _game("hero_leien")
+	_board(m, "min_xuedingledemaomao", 0, 0)
+	_board(m, "min_xuedingledemaomao", 0, 1)
+	_play(m, "min_shuangmianyouxia", null, 2)
+	var hand_before := m.state.players[0].hand.size()
+	m.issue_command({"type":"choice_pick", "index":0})
+	a.equal(m.state.players[0].hand.size(), hand_before + 1, "两只猫共享一次生成剩余分支")
+	var fragment: YXCardInstance = m.state.players[0].hand.back()
+	a.check(fragment.choice_fragment and not fragment.card_def.keywords.has("choose_one"), "剩余分支镜像带防循环标记")
+	_play(m, "min_shuangmianyouxia", null, 3)
+	hand_before = m.state.players[0].hand.size()
+	m.issue_command({"type":"choice_pick", "index":1})
+	a.equal(m.state.players[0].hand.size(), hand_before, "第二次抉择不再次生成镜像")
+	var rider: YXMinionState = m.state.players[0].battlefield[2]
+	_turn(m)
+	a.check(rider.attack == 2 and not rider.has_keyword("rush"), "双面游侠回合结束移除临时攻击和突袭")
+
+	m = _game("hero_leikesa")
+	_board(m, "min_v2_tundra_rhino", 0, 0)
+	_play(m, "min_youlang", null, 1)
+	_play(m, "min_youlang", null, 2)
+	var first: YXMinionState = m.state.players[0].battlefield[1]
+	var second: YXMinionState = m.state.players[0].battlefield[2]
+	a.check(m.state.minion_has_charge(first) and not m.state.minion_has_charge(second), "犀牛本回合只给第一只手打野兽冲锋")
+	a.check(m.state.minion_has_rush(first) and m.state.minion_has_rush(second), "犀牛其他友方野兽都有突袭")
+	_turn(m)
+	a.check(not m.state.minion_has_charge(first), "犀牛临时冲锋于当回合结束移除")
+
+	m = _game()
+	var body := _board(m, "min_v2_senjin_guard", 0, 0)
+	var corpse := _board(m, "min_v2_soul_golem", 0, 1)
+	var enemy := _board(m, "min_v2_senjin_guard", 1, 0)
+	_play(m, "spl_v2_shadow_word_death", enemy)
+	corpse.health = 0
+	m.deaths.register_death(corpse)
+	m.deaths.process_deaths()
+	a.check(corpse.reborn_used and body.health == 8, "灵魂魔像首次死亡强化友军后复生")
+	corpse.health = 0
+	m.deaths.register_death(corpse)
+	m.deaths.process_deaths()
+	a.equal(body.health, 8, "灵魂魔像不会在第二次死亡重复强化")
 
 
 func _hand_cost(m: YXMatchController, instance_id: int) -> int:

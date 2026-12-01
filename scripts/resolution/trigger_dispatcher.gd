@@ -19,6 +19,7 @@ const SUPPORTED_TRIGGERS: Array[String] = [
 	"battlecry", "deathrattle", "on_play", "passive", "hero_power",
 	"after_play_minion", "on_friendly_kill_marked", "on_attack_minion",
 	"opponent_play_card", "on_draw", "friendly_healed", "self_damaged", "friendly_beast_died", "friendly_spell_cast", "own_turn_ended",
+	"friendly_choice_played", "before_reborn", "after_minion_combat",
 ]
 var state: YXGameState = null
 var queue: YXEventQueue = null

@@ -30,6 +30,8 @@ func _run() -> void:
 		 decks.get_cards(decks.get_decks_for_hero("hero_aoruilian")[0])],
 		20250101, 0, false
 	)
+	var player: YXPlayerState = controller.state.players[0]
+	player.hand.push_front(controller.state.make_card(db.get_card("min_shizhezhe"), 0, "hand"))
 	var battle = BattleScreenScript.new()
 	battle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(battle)
@@ -54,7 +56,7 @@ func _run() -> void:
 func _test_hand_chain(battle, controller) -> void:
 	var hand = battle._hand_box
 	var iid := _hand_id(battle, "拾荒者")
-	_check(iid > 0, "固定种子找到拖拽测试随从")
+	_check(iid > 0, "测试手牌包含可拖拽随从")
 	if iid < 0:
 		return
 	var card = hand.get_card(iid)

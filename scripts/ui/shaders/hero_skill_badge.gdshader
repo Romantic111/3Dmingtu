@@ -1,6 +1,8 @@
 shader_type canvas_item;
 
 uniform sampler2D skill_atlas : source_color, filter_linear, repeat_disable;
+uniform sampler2D skill_portrait : source_color, filter_linear, repeat_disable;
+uniform bool use_skill_portrait = false;
 uniform vec2 cell = vec2(0.0);
 uniform bool available = false;
 uniform bool highlighted = false;
@@ -14,7 +16,8 @@ void fragment() {
 	if (radius > 0.465 || radius < 0.432) {
 		metal *= 0.58;
 	}
-	vec3 art = texture(skill_atlas, (cell + mix(vec2(0.08), vec2(0.92), UV)) * 0.25).rgb;
+	vec2 art_uv = mix(vec2(0.08), vec2(0.92), UV);
+	vec3 art = use_skill_portrait ? texture(skill_portrait, art_uv).rgb : texture(skill_atlas, (cell + art_uv) * 0.25).rgb;
 	vec3 color = mix(metal, art, opening);
 	float brightness = highlighted ? 1.30 : (available ? 1.0 : 0.65);
 	COLOR = vec4(color * brightness, outline);

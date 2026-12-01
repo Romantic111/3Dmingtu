@@ -9,8 +9,14 @@ var card_def: YXCardDef = null
 var card_instance: YXCardInstance = null
 var owner_index: int = -1
 var slot: int = -1
+var entry_order: int = 0
+var temporary_attack: int = 0
+var temporary_keywords: Array[String] = []
+var revision_turns: Dictionary = {}
+var affected_by_friendly_spell: bool = false
 var dynamic_attack_bonus: int = 0
 var borrowed_slot: int = -1
+var borrowed_until_turn: int = -1
 var sick_before_borrow: bool = false
 var reborn_attack_lock: bool = false
 
@@ -42,6 +48,7 @@ static func create(def: YXCardDef, owner: int, slot: int, instance_id: int) -> Y
 	minion.card_def = def
 	minion.owner_index = owner
 	minion.slot = slot
+	minion.entry_order = instance_id
 	minion.attack = def.attack
 	minion.health = def.health
 	minion.max_health = def.health
@@ -53,6 +60,19 @@ static func create(def: YXCardDef, owner: int, slot: int, instance_id: int) -> Y
 
 func has_keyword(keyword: String) -> bool:
 	return keywords.has(keyword)
+
+
+func apply_corruption() -> void:
+	if card_instance == null or not card_instance.corrupted:
+		return
+	var upgrade: Dictionary = card_def.raw.get("corrupt_upgrade", {})
+	attack += int(upgrade.get("attack", 0))
+	var bonus_health := int(upgrade.get("health", 0))
+	health += bonus_health
+	max_health += bonus_health
+	var keyword := str(upgrade.get("keyword", ""))
+	if not keyword.is_empty() and not has_keyword(keyword):
+		keywords.append(keyword)
 
 
 func attack_limit() -> int:

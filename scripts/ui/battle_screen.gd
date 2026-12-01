@@ -483,8 +483,11 @@ func _refresh(view: Dictionary, clear_selection: bool = true) -> void:
 		var skill: Dictionary = player.get("hero_skill", {})
 		var cost: Variant = player.get("hero_power_cost", 0)
 		var required_coins := 1 if str(cost) == "X" else int(cost)
+		var targeting: Dictionary = player.get("hero_targeting", {})
+		var targets: Array = targeting.get("targets", [])
+		var has_target := not bool(targeting.get("required", false)) or not targets.is_empty()
 		var usable := side == 0 and not waiting and not bool(player.get("hero_power_used", false)) \
-			and int(player.get("available_coins", 0)) >= required_coins
+			and int(player.get("available_coins", 0)) >= required_coins and has_target
 		_skill_buttons[side].display(player, skill, usable)
 	_end_button.disabled = waiting or _star_prayer_selecting
 	_cancel_button.disabled = waiting or not _has_selection()

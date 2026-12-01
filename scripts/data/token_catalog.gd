@@ -1,6 +1,6 @@
 class_name YXTokenCatalog
 extends RefCounted
-## 20 个衍生随从内嵌定义。运行时不读取外部 token 文件。
+## 衍生随从内嵌定义与卡库交叉校验。
 ## 全场魂种随召唤次数成长。
 
 const TOKEN_DEFS = [
@@ -31,4 +31,8 @@ const TOKEN_DEFS = [
 	{"id": "tok_hyena", "name": "土狼", "tribe": "beast", "attack": 2, "health": 2, "cost": 0, "collectible": false},
 	{"id": "tok_treant", "name": "树人", "tribe": "elemental", "attack": 2, "health": 2, "cost": 0, "collectible": false},
 	{"id": "tok_treant_charge", "name": "冲锋树人", "tribe": "elemental", "attack": 2, "health": 2, "keywords": ["charge"], "cost": 0, "collectible": false},
+	{"id": "tok_hakimi_1", "name": "哈基米", "text": "召唤后或己方回合开始时，自动随机攻击一名其他随从，不分敌我。", "tribe": "beast", "cost": 0, "attack": 1, "health": 1, "collectible": false, "keywords": ["random_minion_attack"]},
+	{"id": "tok_hakimi_2", "name": "哈基米", "text": "召唤后或己方回合开始时，自动随机攻击一名其他随从，不分敌我。", "tribe": "beast", "cost": 0, "attack": 2, "health": 2, "collectible": false, "keywords": ["random_minion_attack"]},
+	{"id": "tok_hakimi_3", "name": "哈基米", "text": "召唤后或己方回合开始时，自动随机攻击一名其他随从，不分敌我。", "tribe": "beast", "cost": 0, "attack": 3, "health": 3, "collectible": false, "keywords": ["random_minion_attack"]},
+	{"id": "tok_rework_demon_2", "name": "恶魔", "tribe": "demon", "attack": 2, "health": 2, "cost": 0, "collectible": false},
 ]

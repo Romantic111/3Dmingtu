@@ -6,6 +6,10 @@ const GRID_SIZE := 4
 const STANDALONE_ART := {
 	"min_yandi": "res://assets/cards/illustrations/min_yandi.png",
 	"min_haizhigenamei": "res://assets/cards/illustrations/min_haizhigenamei.png",
+	"min_wangxiuli": "res://assets/cards/illustrations/min_wangxiuli.png",
+	"tok_hakimi_1": "res://assets/cards/illustrations/tok_hakimi.png",
+	"tok_hakimi_2": "res://assets/cards/illustrations/tok_hakimi.png",
+	"tok_hakimi_3": "res://assets/cards/illustrations/tok_hakimi.png",
 }
 const CARDS_BY_ATLAS := [
 	[
@@ -157,6 +161,8 @@ const CARDS_BY_ATLAS := [
 static func portrait(card_id: String) -> AtlasTexture:
 	if card_id.is_empty():
 		return null
+	if card_id == "tok_rework_demon_2":
+		card_id = "tok_emo_3_3"
 	var standalone_path: String = STANDALONE_ART.get(card_id, "")
 	if not standalone_path.is_empty() and ResourceLoader.exists(standalone_path):
 		var updated := load(standalone_path) as Texture2D

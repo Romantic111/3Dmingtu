@@ -19,6 +19,8 @@ var choice: YXChoiceService = null
 var pending_interaction: Dictionary = {}
 var mandatory_choices: Array[Dictionary] = []
 var errors: Array[String] = []
+var random_minion_attack: Callable
+var _minion_tactics = preload("res://scripts/resolution/minion_tactics.gd").new(self)
 
 
 func _init(
@@ -39,6 +41,10 @@ func _init(
 
 
 func _register_actions() -> void:
+	registry.register("fill_with_hakimi", _act_fill_with_hakimi)
+	registry.register("minion_tactic", _minion_tactics.apply)
+	for passive in ["attack_hero_armor_strip", "no_solo_hero_attack", "minion_only_first_attack", "healing_to_damage_capped", "beast_rush_aura"]:
+		registry.register(passive, _act_aura_until_next_turn)
 	registry.register("feitong_wisdom", _act_feitong_wisdom)
 	registry.register("attack_from_health", _act_attack_from_health)
 	registry.register("copy_enemy_deck", _act_copy_enemy_deck)
@@ -141,15 +147,18 @@ func _act_damage(action: Dictionary, context: Dictionary) -> Dictionary:
 	var damaged: Array = []
 	var dealt_total := 0
 	var kill_count := 0
+	var killed_players: Array[int] = []
 	var damage_happened := false
 	var per_target: Dictionary = context.get("_damage_amounts", {})
 	for target in targets:
 		var value := int(per_target.get(target, base_value)) + bonus
 		if target is YXMinionState:
+			value += int(context.get("skill_minion_damage_bonus", 0))
 			var minion: YXMinionState = target
 			if minion.is_dead() or minion.removed:
 				continue
 			var before := minion.health
+			note_spell_target(minion, context, value != 0)
 			state.damage_minion(minion, value)
 			damage_happened = damage_happened or value > 0
 			dealt_total += min(value, before)
@@ -165,6 +174,7 @@ func _act_damage(action: Dictionary, context: Dictionary) -> Dictionary:
 			)
 			if minion.is_dead():
 				kill_count += 1
+				killed_players.append(minion.owner_index)
 				if bool(context.get("_revive_damaged", false)):
 					minion.health = 1
 					minion.summoning_sick = true
@@ -176,7 +186,7 @@ func _act_damage(action: Dictionary, context: Dictionary) -> Dictionary:
 			var player: YXPlayerState = target
 			var hp_before := player.health
 			var armor_before := player.armor
-			var life_loss := player.take_damage(value)
+			var life_loss := player.take_damage(value, owner.player_index)
 			dealt_total += life_loss + armor_before - player.armor
 			damage_happened = damage_happened or life_loss > 0 or armor_before > player.armor
 			damaged.append({
@@ -202,7 +212,7 @@ func _act_damage(action: Dictionary, context: Dictionary) -> Dictionary:
 	if damaged.is_empty():
 		return {"ok": false, "reason": "伤害动作没有合法目标", "targets": 0}
 	var result := {"ok": true, "value": base_value + bonus, "targets": damaged,
-		"dealt": dealt_total, "kills": kill_count}
+		"dealt": dealt_total, "kills": kill_count, "killed_players": killed_players}
 	if mandatory_choices.size() > awaiting_before:
 		result["resume_actions"] = []
 	return result
@@ -258,14 +268,20 @@ func _act_summon(action: Dictionary, context: Dictionary) -> Dictionary:
 				[summon_owner], {"token": reference, "reason": "战场满员"}
 			)
 			continue
-		var def: YXCardDef = _resolve_summon_def(reference)
+		var existing := context.get("_summon_card") as YXCardInstance
+		var def: YXCardDef = _resolve_summon_def(reference) if existing == null else existing.card_def
 		if def == null:
 			errors.append("召唤动作无法解析衍生牌：" + reference)
 			continue
 		var slot := _first_empty_slot(player)
-		var instance := state.make_card(def, summon_owner, "battlefield")
+		var instance := existing
+		if instance == null:
+			instance = state.make_card(def, summon_owner, "battlefield")
+		instance.zone = "battlefield"
 		var minion := YXMinionState.create(def, summon_owner, slot, instance.instance_id)
 		minion.card_instance = instance
+		state.record_entry(minion)
+		minion.apply_corruption()
 		if def.id == "tok_hunzhong":
 			for seat in state.players:
 				for seed_minion in seat.battlefield:
@@ -302,6 +318,8 @@ func _act_summon(action: Dictionary, context: Dictionary) -> Dictionary:
 				slot = requested
 				minion.slot = requested
 		player.battlefield[slot] = minion
+		if deaths.dispatcher != null:
+			deaths.dispatcher.register_entity_effects(minion)
 		player.minions_played_this_turn += 1
 		queue.emit(
 			"minion_summoned", _source_id(context), "summon_action",
@@ -311,6 +329,28 @@ func _act_summon(action: Dictionary, context: Dictionary) -> Dictionary:
 		)
 		summoned.append(minion.instance_id)
 	return {"ok": not summoned.is_empty(), "summoned": summoned, "token": reference}
+
+
+func summon_from_zone(card: YXCardInstance, context: Dictionary) -> void:
+	var local := context.duplicate()
+	local["_summon_card"] = card
+	_act_summon({"token": card.get_id(), "times": 1}, local)
+
+
+func _act_fill_with_hakimi(_action: Dictionary, context: Dictionary) -> Dictionary:
+	var player := state.players[_owner(context)]
+	var summoned: Array[YXMinionState] = []
+	for slot in player.battlefield.size():
+		if player.battlefield[slot] != null:
+			continue
+		var token := "tok_hakimi_%d" % state.rng.next_int(1, 3)
+		var result := _act_summon({"token": token, "slot": slot}, context)
+		if result.ok:
+			summoned.append(player.battlefield[slot])
+	if random_minion_attack.is_valid():
+		for minion in summoned:
+			random_minion_attack.call(minion, true)
+	return {"ok": true}
 
 
 func _resolve_summon_def(reference: String) -> YXCardDef:
@@ -379,6 +419,7 @@ func _act_buff(action: Dictionary, context: Dictionary) -> Dictionary:
 		if not element is YXMinionState:
 			continue
 		var minion: YXMinionState = element
+		note_spell_target(minion, context, attack_bonus != 0 or health_bonus != 0)
 		minion.attack += attack_bonus
 		if attack_bonus > 0:
 			notify_attack_gain(minion)
@@ -399,8 +440,14 @@ func _act_buff(action: Dictionary, context: Dictionary) -> Dictionary:
 func _act_heal(action: Dictionary, context: Dictionary) -> Dictionary:
 	var value := int(action.get("value", 0))
 	var targets := resolver.resolve(action.get("target", "own_hero"), context)
-	if state.board_passive_total(_owner(context), "healing_to_damage") > 0:
+	var owner := state.players[_owner(context)]
+	var capped := state.board_passive_total(owner.player_index, "healing_to_damage_capped") > 0
+	var used := int(owner.revision_turns.get("converted_heals", 0)) if int(owner.revision_turns.get("convert_heal_turn", -1)) == state.turn_number else 0
+	if not targets.is_empty() and value > 0 and (state.board_passive_total(owner.player_index, "healing_to_damage") > 0 or (capped and used < 2)):
+		owner.revision_turns["convert_heal_turn"] = state.turn_number
+		owner.revision_turns["converted_heals"] = used + 1
 		var converted := context.duplicate()
+		converted["originating_spell"] = bool(context.get("spell_context", false))
 		converted.erase("spell_context")
 		converted.erase("skill_damage_bonus")
 		return _damage_to(targets, value, converted)
@@ -415,6 +462,7 @@ func _act_heal(action: Dictionary, context: Dictionary) -> Dictionary:
 		elif target is YXMinionState:
 			var minion: YXMinionState = target
 			minion.health = min(minion.max_health, minion.health + value)
+			note_spell_target(minion, context, minion.health > health_before)
 			healed.append({"instance_id": minion.instance_id, "health": minion.health})
 		if target is YXPlayerState and target.health > health_before:
 			minion_event("friendly_healed", target.player_index)
@@ -424,6 +472,11 @@ func _act_heal(action: Dictionary, context: Dictionary) -> Dictionary:
 	if mandatory_choices.size() > pending_before:
 		result["resume_actions"] = []
 	return result
+
+
+func note_spell_target(minion: YXMinionState, context: Dictionary, affected: bool) -> void:
+	if affected and minion.owner_index == _owner(context) and (bool(context.get("spell_context", false)) or bool(context.get("originating_spell", false))):
+		minion.affected_by_friendly_spell = true
 
 
 func _act_destroy(action: Dictionary, context: Dictionary) -> Dictionary:
@@ -660,6 +713,7 @@ func _act_gain_keyword(action: Dictionary, context: Dictionary) -> Dictionary:
 			continue
 		if not target.keywords.has(keyword):
 			target.keywords.append(keyword)
+		target.temporary_keywords.erase(keyword)
 		if keyword == "stealth":
 			target.stealth = true
 		elif keyword == "reborn":
@@ -912,7 +966,12 @@ func _act_set_stat(action: Dictionary, context: Dictionary) -> Dictionary:
 	var targets := resolver.resolve(action.get("target", "chosen_minion"), context)
 	for target in targets:
 		if target is YXMinionState and str(action.get("stat", "")) == "attack":
+			var before: int = target.attack
 			target.attack = maxi(0, int(action.get("value", 0)))
+			target.temporary_attack = 0
+			note_spell_target(target, context, target.attack != before)
+			if target.attack > before:
+				notify_attack_gain(target)
 	return {"ok": not targets.is_empty()}
 
 
@@ -1036,6 +1095,7 @@ func _act_transform_minion(action: Dictionary, context: Dictionary) -> Dictionar
 	fresh.summoning_sick = target.summoning_sick
 	fresh.attacks_this_turn = target.attacks_this_turn
 	fresh.borrowed_slot = target.borrowed_slot
+	fresh.borrowed_until_turn = target.borrowed_until_turn
 	target.mark_removed()
 	state.players[target.owner_index].battlefield[target.slot] = fresh
 	return {"ok": true}
@@ -1092,18 +1152,21 @@ func _act_shadowflame(_action: Dictionary, context: Dictionary) -> Dictionary:
 	return _act_damage(scorch, context)
 
 
-func _act_borrow_minion(_action: Dictionary, context: Dictionary) -> Dictionary:
+func _act_borrow_minion(action: Dictionary, context: Dictionary) -> Dictionary:
 	var target: YXMinionState = context.get("chosen")
 	var owner := _owner(context)
 	var slot := _first_empty_slot(state.players[owner])
-	if slot < 0:
+	if slot < 0 or target == null or target.owner_index == owner:
 		return {"ok": false}
-	target.borrowed_slot = target.slot
+	var reclaiming := target.borrowed_slot >= 0
+	var rounds := int(action.get("turns", 0))
+	target.borrowed_slot = -1 if reclaiming else target.slot
+	target.borrowed_until_turn = -1 if reclaiming else state.players[owner].turn_count + rounds
 	target.sick_before_borrow = target.summoning_sick
 	state.players[target.owner_index].battlefield[target.slot] = null
 	target.owner_index = owner
 	target.slot = slot
-	target.summoning_sick = false
+	target.summoning_sick = rounds > 0
 	state.players[owner].battlefield[slot] = target
 	return {"ok": true}
 
@@ -1298,13 +1361,12 @@ func notify_attack_gain(minion: YXMinionState) -> void:
 	if owner.nami_triggers >= 2:
 		return
 	for supporter in owner.battlefield:
-		if supporter is YXMinionState and supporter.card_def.id == "min_haizhigenamei" and not supporter.is_dead() and not supporter.silenced:
+		if supporter is YXMinionState and supporter != minion and supporter.card_def.id == "min_haizhigenamei" and not supporter.is_dead() and not supporter.silenced:
 			owner.nami_triggers += 1
-			minion.attack += 1
 			minion.health += 1
 			minion.max_health += 1
 			queue.emit("minion_buffed", supporter.card_def.id, "buff_action", [owner.player_index],
-				{"instance_id": minion.instance_id, "attack": 1, "health": 1})
+				{"instance_id": minion.instance_id, "attack": 0, "health": 1})
 			return
 
 
@@ -1346,7 +1408,12 @@ func _act_feitong_wisdom(action: Dictionary, context: Dictionary) -> Dictionary:
 
 func _act_attack_from_health(action: Dictionary, context: Dictionary) -> Dictionary:
 	for target in resolver.resolve(action["target"], context):
+		var before: int = target.attack
 		target.attack = target.health - (state.minion_attack(target) - target.attack)
+		target.temporary_attack = 0
+		note_spell_target(target, context, target.attack != before)
+		if target.attack > before:
+			notify_attack_gain(target)
 	return {"ok": true}
 
 
@@ -1405,6 +1472,8 @@ func _act_silence_minions(action: Dictionary, context: Dictionary) -> Dictionary
 		target.frozen = false
 		target.marked = false
 		target.attack = target.card_def.attack
+		target.temporary_attack = 0
+		target.temporary_keywords.clear()
 		target.dynamic_attack_bonus = 0
 		target.max_health = target.card_def.health
 		target.health = maxi(1, target.max_health - missing)
@@ -1435,6 +1504,7 @@ func _act_control_minion(action: Dictionary, context: Dictionary) -> Dictionary:
 		target.owner_index = owner
 		target.slot = slot
 		target.borrowed_slot = -1
+		target.borrowed_until_turn = -1
 		target.summoning_sick = true
 		state.players[owner].battlefield[slot] = target
 		break
@@ -1469,14 +1539,15 @@ func _act_summon_random_tribe(action: Dictionary, context: Dictionary) -> Dictio
 	return _act_summon({"token": picked.id}, context)
 
 
-func minion_event(trigger: String, owner: int, damaged: YXMinionState = null) -> void:
+func minion_event(trigger: String, owner: int, damaged: YXMinionState = null, event_context: Dictionary = {}) -> void:
 	var sources: Array = [damaged] if damaged != null else state.players[owner].battlefield.duplicate()
 	for minion in sources:
 		if not minion is YXMinionState or minion.removed or minion.silenced or (minion.is_dead() and damaged == null):
 			continue
 		for effect in minion.card_def.effects:
 			if effect.trigger == trigger:
-				var context := {"owner_index": owner, "source": minion, "source_id": minion.card_def.id}
+				var context := event_context.duplicate()
+				context.merge({"owner_index": owner, "source": minion, "source_id": minion.card_def.id}, true)
 				YXActionSequence.run(effect.actions, registry, context)
 
 
@@ -1485,5 +1556,28 @@ func minion_received_damage(minion: YXMinionState) -> void:
 
 
 func minion_died(minion: YXMinionState) -> void:
+	var player := state.players[minion.owner_index]
+	for seat in state.players:
+		seat.beast_bounties.erase(minion.instance_id)
+	if minion.reborn and not minion.reborn_used:
+		minion_event("before_reborn", minion.owner_index, minion)
+	if minion.card_def.id == "tok_hunzhong":
+		player.soul_seeds_died += 1
+	if minion.card_def.tribe == "undead":
+		player.dead_undead_this_turn += 1
+		if minion.card_def.collectible:
+			player.dead_undead.append(minion.card_def)
 	if minion.card_def.tribe == "beast":
+		player.dead_beasts_this_turn += 1
 		minion_event("friendly_beast_died", minion.owner_index)
+
+
+func minion_combat(attacker: YXMinionState, defender: YXMinionState, dealt: int) -> void:
+	if attacker.owner_index != defender.owner_index and defender.is_dead() and attacker.card_def.tribe == "beast":
+		var player := state.players[attacker.owner_index]
+		var bounty := int(player.beast_bounties.get(defender.instance_id, 0))
+		player.beast_bounties.erase(defender.instance_id)
+		if bounty > 0:
+			YXActionSequence.run([{"type": "draw", "value": bounty}], registry,
+				{"owner_index": attacker.owner_index, "source_id": "min_shangjinfabuyuan"})
+	minion_event("after_minion_combat", attacker.owner_index, attacker, {"chosen": defender, "combat_damage": dealt})

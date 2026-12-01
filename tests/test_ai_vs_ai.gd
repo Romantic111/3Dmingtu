@@ -73,8 +73,13 @@ func _run_match(seed: int, db: YXCardDatabase, decks: YXDeckConfigService) -> vo
 			continue
 		var active: int = controller.state.active_index
 		var view: Dictionary = controller.get_view(active)
-		var strategy = strategies[active]
-		var command: Dictionary = strategy.next_command(view)
+		var pending: Dictionary = view.get("pending_interaction", {})
+		var choice_owner := int(pending.get("owner", active))
+		var command: Dictionary
+		if bool(pending.get("public", false)) and choice_owner != active:
+			command = {"type": "choice_pick", "player": choice_owner, "index": 0}
+		else:
+			command = strategies[active].next_command(view)
 		if command.is_empty():
 			command = {"type": "end_turn", "player": active}
 		var result: Dictionary = controller.issue_command(command)

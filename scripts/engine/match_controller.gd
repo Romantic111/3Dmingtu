@@ -112,6 +112,7 @@ func start_match(hero_ids: Array, decks: Array, seed: int, force_first_index: in
 	deaths.dispatcher = dispatcher
 	board = BoardServiceScript.new(state, machine.queue, dispatcher)
 	attack = AttackServiceScript.new(state, machine.queue, deaths, dispatcher)
+	executor.random_minion_attack = attack.attack_random_minion
 	limit = LimitServiceScript.new()
 	discover = DiscoverServiceScript.new()
 	choice = ChoiceServiceScript.new(conditions)
@@ -120,12 +121,14 @@ func start_match(hero_ids: Array, decks: Array, seed: int, force_first_index: in
 	executor.choice = choice
 	machine.on_draw = _on_actual_draw
 	machine.on_cleanup = _cleanup_card_rules
+	machine.on_start_turn = _resolve_start_turn_attacks
 	machine.on_end_turn = func(owner): executor.minion_event("own_turn_ended", owner)
 	state.on_minion_damaged = executor.minion_received_damage
 	deaths.on_death = executor.minion_died
 	attack.before_attack = _before_card_attack
 	attack.before_hero_attack = _before_hero_attack
 	attack.after_hero_kill = _after_hero_kill
+	attack.after_minion_combat = executor.minion_combat
 	for seat in 2:
 		state.players[seat].shadow_priest = priest_profiles[seat]["shadow"]
 		state.players[seat].damage_guard = _guard_hero_damage.bind(seat)
@@ -153,7 +156,7 @@ func start_match(hero_ids: Array, decks: Array, seed: int, force_first_index: in
 
 func _on_actual_draw(card: YXCardInstance) -> void:
 	if card.card_def.card_type == "spell" and card.card_def.keywords.has("cast_when_drawn"):
-		executor.minion_event("friendly_spell_cast", card.owner_index)
+		_record_spell_cast(card)
 	if card.get_id() == "spl_fushi_zhizhong":
 		if not _build_chosen_targets(card.owner_index, "chosen_minion", true).is_empty():
 			executor.offer_directed_damage(card.owner_index, card.get_id(), card.card_def.name, 2, "chosen_minion")
@@ -194,6 +197,12 @@ func _advance_to_main() -> void:
 		if not machine.advance_phase():
 			break
 		guard += 1
+
+
+func _resolve_start_turn_attacks(owner: int) -> void:
+	for minion in state.players[owner].battlefield.duplicate():
+		if minion is YXMinionState and minion.has_keyword("random_minion_attack"):
+			attack.attack_random_minion(minion)
 
 
 # ---------------------------------------------------------------------------
@@ -404,7 +413,7 @@ func _cmd_play_card(command: Dictionary, player: int) -> Dictionary:
 		return _fail("己方战场已满")
 	var chosen: Variant = _resolve_chosen(command.get("chosen", null))
 	var targeting := get_card_targeting(iid)
-	if bool(targeting.get("required", false)) and not _chosen_is_legal(chosen, targeting.get("targets", [])):
+	if (bool(targeting.get("required", false)) or (chosen != null and bool(targeting.get("has_targeting", false)))) and not _chosen_is_legal(chosen, targeting.get("targets", [])):
 		return _fail("请选择合法的出牌目标")
 
 	var slot := -1
@@ -443,6 +452,7 @@ func _cmd_play_card(command: Dictionary, player: int) -> Dictionary:
 			player_state.hand.append(card)
 			return _fail("召唤失败：" + str(summoned.get("reason", "")))
 		_after_card_minion(summoned.get("minion"), player)
+		player_state.minion_cards_played_this_turn += 1
 	elif def.card_type == "spell":
 		player_state.next_spell_discount = 0
 		player_state.temporary_spell_discount = 0
@@ -452,6 +462,8 @@ func _cmd_play_card(command: Dictionary, player: int) -> Dictionary:
 		card.zone = "discard"
 		player_state.discard.append(card)
 	player_state.cards_played_this_turn += 1
+	if _card_has_choose_one(def) and not state.game_over:
+		executor.minion_event("friendly_choice_played", player)
 	if not state.game_over:
 		_after_card_play(card, cost, hand_before)
 	_adopt_pending_interaction()
@@ -487,13 +499,21 @@ func _execute_on_play_spell(card: YXCardInstance, context: Dictionary) -> void:
 						ActionSequenceScript.run(effect.actions, registry, play_context)
 			else:
 				dispatcher.dispatch("on_play", play_context, card.get_id())
-			executor.minion_event("friendly_spell_cast", card.owner_index)
+			_record_spell_cast(card)
 	var victory := func():
 		state.check_victory()
 	machine.queue.settle_atomic("play_spell:" + str(iid), enqueue, Callable(), victory)
 	_remove_transient_listeners(entry_order)
 	card.zone = "discard"
 	state.players[int(play_context["owner_index"])].discard.append(card)
+
+
+func _record_spell_cast(card: YXCardInstance) -> void:
+	var player := state.players[card.owner_index]
+	player.spell_schools_this_turn[card.card_def.school] = true
+	if not card.card_def.school.is_empty():
+		player.spell_schools_used[card.card_def.school] = true
+	executor.minion_event("friendly_spell_cast", card.owner_index, null, {"event_card": card})
 
 
 func _remove_transient_listeners(entry_order: int) -> void:
@@ -592,6 +612,7 @@ func _cmd_hero_power(command: Dictionary, player: int) -> Dictionary:
 		"chosen": chosen,
 		# 下一技能伤害加成（火灵学徒）：伤害动作消费一次。
 		"skill_damage_bonus": player_state.next_skill_damage_bonus + _passive_total(player, "skill_damage_aura"),
+		"skill_minion_damage_bonus": player_state.next_skill_minion_damage_bonus,
 	}
 	var enqueue := func(event_queue: YXEventQueue):
 		event_queue.emit(
@@ -604,6 +625,7 @@ func _cmd_hero_power(command: Dictionary, player: int) -> Dictionary:
 	machine.queue.settle_atomic("hero_power:" + hero_def.id, enqueue, Callable(), victory)
 	# 技能结算完毕，伤害加成按“下一个技能”语义清空。
 	player_state.next_skill_damage_bonus = 0
+	player_state.next_skill_minion_damage_bonus = 0
 	_remove_transient_listeners(entry_order)
 	_adopt_pending_interaction()
 	return {"ok": true, "hero_id": hero_def.id, "cost": cost}
@@ -616,6 +638,7 @@ func _cmd_star_prayer(command: Dictionary, player: int) -> Dictionary:
 	if not bool(result.get("ok", false)):
 		return _fail(str(result.get("reason", "星祈失败")))
 	state.players[player].hero_power_used_this_turn = true
+	state.players[player].next_skill_minion_damage_bonus = 0
 	var candidates: Array = result.get("candidates", [])
 	if not candidates.is_empty():
 		_pending_interaction = {
@@ -674,6 +697,9 @@ func _cmd_discover_pick(command: Dictionary, player: int) -> Dictionary:
 	var override: Dictionary = _pending_interaction.get("override", {})
 	if not override.is_empty():
 		candidate = _card_def_with_override(candidate, override)
+	var cost_delta := int(_pending_interaction.get("cost_delta", 0))
+	if cost_delta != 0:
+		candidate = executor._copy_def_with_cost(candidate, maxi(0, candidate.cost + cost_delta))
 	var result := discover.send_candidate(candidate, state, player, send_mode, rng)
 	if not bool(result.get("ok", false)):
 		return _fail(str(result.get("reason", "发现失败")))
@@ -738,10 +764,19 @@ func _cmd_choice_pick(command: Dictionary, player: int) -> Dictionary:
 		if str(modifier.get("scope", "this_game")) == "this_turn_next":
 			player_state.choose_mode_modifier = {}
 	# 记录本回合第一个抉择执行的动作，供荒野祭司重复。
-	var first_choice := player_state.first_choice_turn != state.turn_number
+	var origin := _pending_interaction.get("original_card") as YXCardInstance
+	var first_choice := origin != null and player_state.first_choice_turn != state.turn_number
 	if first_choice:
 		player_state.first_choice_turn = state.turn_number
-		player_state.first_choice_actions_this_turn = actions.duplicate(true)
+		var first_actions: Array = option.get("actions", [])
+		if took_all:
+			for branch in options:
+				if bool(branch.get("available", false)):
+					first_actions = branch.get("actions", [])
+					break
+		player_state.first_choice_actions_this_turn = first_actions.duplicate(true)
+		player_state.first_choice_source = _pending_interaction.get("source")
+		player_state.first_choice_spell = bool(_pending_interaction.get("spell_context", false))
 	var chosen: Variant = _resolve_chosen(command.get("chosen", null))
 	if chosen == null:
 		chosen = _pending_interaction.get("chosen", null)
@@ -760,6 +795,7 @@ func _cmd_choice_pick(command: Dictionary, player: int) -> Dictionary:
 			_copy_unselected_choice(_pending_interaction.get("original_card"), options, idx, player)
 		_pending_interaction = {
 			"kind": "choice", "public": true, "owner": player, "source_id": "choice",
+			"source": action_context["source"],
 			"spell_context": action_context["spell_context"], "title": "选择抉择效果的目标",
 			"target_kind": target_after, "actions": actions,
 			"remember_first_choice_target": first_choice,
@@ -951,6 +987,12 @@ func _card_view(card: YXCardInstance) -> Dictionary:
 
 
 func _minion_view(minion: YXMinionState) -> Dictionary:
+	var has_charge := state.minion_has_charge(minion)
+	var has_rush := state.minion_has_rush(minion)
+	var damage_restricted := state.players[minion.owner_index].damage_is_restricted()
+	var can_attack := state.phase == "main" and not damage_restricted and not minion.has_keyword("random_minion_attack") \
+		and not minion.reborn_attack_lock and not minion.frozen and minion.attacks_this_turn < minion.attack_limit() \
+		and state.minion_attack(minion) > 0 and (not minion.summoning_sick or has_charge or has_rush)
 	return {
 		"instance_id": minion.instance_id,
 		"card_id": minion.card_def.id,
@@ -960,14 +1002,16 @@ func _minion_view(minion: YXMinionState) -> Dictionary:
 		"health": minion.health,
 		"max_health": minion.max_health,
 		"rarity": minion.card_def.rarity,
-		"keywords": minion.keywords.duplicate() + (["charge"] if state.minion_has_charge(minion) and not minion.has_keyword("charge") else []),
+		"keywords": minion.keywords.duplicate() + (["charge"] if has_charge and not minion.has_keyword("charge") else []) + (["rush"] if has_rush and not minion.has_keyword("rush") else []),
 		"summoning_sick": minion.summoning_sick,
 		"attacks_this_turn": minion.attacks_this_turn,
 		"frozen": minion.frozen,
 		"stealth": minion.stealth,
 		"reborn_attack_lock": minion.reborn_attack_lock,
-		"damage_restricted": state.players[minion.owner_index].damage_is_restricted(),
-		"can_attack": (minion.can_attack_this_turn() or (not minion.reborn_attack_lock and not minion.frozen and minion.attacks_this_turn < minion.attack_limit() and state.minion_attack(minion) > 0 and (not minion.summoning_sick or state.minion_has_charge(minion)))) and state.phase == "main" and not state.players[minion.owner_index].damage_is_restricted(),
+		"damage_restricted": damage_restricted,
+		"hero_attack_restricted": not state.minion_hero_attack_restriction(minion).is_empty(),
+		"bounty_marked": state.players[state.opponent_index(minion.owner_index)].beast_bounties.has(minion.instance_id),
+		"can_attack": can_attack,
 	}
 
 
@@ -1050,6 +1094,7 @@ func get_card_targeting(instance_id: int) -> Dictionary:
 			or (card.card_def.card_type == "spell" and effect.trigger == "on_play"):
 				effects.append(effect)
 		var targeting := _targeting_for_effects(effects, player, card.card_def.card_type == "spell")
+		targeting["has_targeting"] = targeting["required"]
 		if card.card_def.card_type == "minion" and targeting["targets"].is_empty():
 			targeting["required"] = false
 		return targeting
@@ -1098,12 +1143,12 @@ func _build_chosen_targets(player: int, target_kind: Variant, respect_elusive: b
 	var minions_only: bool = target_kind is Dictionary or target_kind in ["chosen_minion", "chosen_friendly_minion", "opposite_of_chosen", "adjacent_of_chosen"]
 	if not minions_only:
 		for index in 2:
-			if state.players[index].health > 0:
+			if state.players[index].health > 0 and (target_kind != "chosen_friendly_character" or index == player):
 				targets.append({"type": "hero", "player": index})
 	if target_kind is String and target_kind == "chosen_hero":
 		return targets
 	for owner_index in 2:
-		if target_kind is String and target_kind == "chosen_friendly_minion" and owner_index != player:
+		if target_kind is String and target_kind in ["chosen_friendly_minion", "chosen_friendly_character"] and owner_index != player:
 			continue
 		for minion in state.players[owner_index].battlefield:
 			if not minion is YXMinionState or minion.is_dead() or minion.removed:
@@ -1211,6 +1256,8 @@ func _after_card_minion(minion: YXMinionState, owner: int) -> void:
 
 
 func _before_card_attack(attacker: YXMinionState, target_type: String, target: Variant) -> bool:
+	if target is YXMinionState and target.owner_index == attacker.owner_index:
+		return false
 	var defender := state.players[state.opponent_index(attacker.owner_index)]
 	var stopped := false
 	for rule in defender.armed_card_rules.duplicate():
@@ -1283,6 +1330,8 @@ func _after_card_play(card: YXCardInstance, spent: int, hand_before: Array) -> v
 		var stage := int(rule["stage"])
 		if int(rule["progress"]) < int(thresholds[stage]):
 			continue
+		if rule["rule"] == "fire_quest":
+			player.fire_quest_stages = maxi(player.fire_quest_stages, stage + 1)
 		if stage + 1 == thresholds.size():
 			_consume_rule(player, rule)
 		else:
@@ -1316,6 +1365,8 @@ func _cleanup_card_rules(owner: int) -> void:
 		var borrowed: Variant = player.battlefield[index]
 		if not borrowed is YXMinionState or borrowed.borrowed_slot < 0:
 			continue
+		if borrowed.borrowed_until_turn > player.turn_count:
+			continue
 		var opponent := state.players[state.opponent_index(owner)]
 		var slots: Array[int] = []
 		for slot in opponent.battlefield.size():
@@ -1330,6 +1381,7 @@ func _cleanup_card_rules(owner: int) -> void:
 		borrowed.owner_index = opponent.player_index
 		borrowed.slot = slots[state.rng.next_int(0, slots.size() - 1)]
 		borrowed.borrowed_slot = -1
+		borrowed.borrowed_until_turn = -1
 		borrowed.summoning_sick = borrowed.sick_before_borrow
 		opponent.battlefield[borrowed.slot] = borrowed
 
@@ -1373,6 +1425,7 @@ func _resolve_public_choice(option: Dictionary, player: int) -> Dictionary:
 			actions = []
 	var context := {
 		"owner_index": int(interaction.get("effect_owner", player)), "source_id": interaction["source_id"],
+		"source": interaction.get("source", null),
 		"spell_context": bool(interaction.get("spell_context", false)),
 		"chosen": _resolve_chosen(option.get("chosen")),
 	}
@@ -1407,7 +1460,7 @@ func _refresh_dynamic_minions() -> void:
 	for player in state.players:
 		for minion in player.battlefield:
 			if minion is YXMinionState and not minion.silenced and minion.card_def.id == "min_aoxilisitiankonglong":
-				var contribution := maxi(0, player.health)
+				var contribution := clampi(player.health, 0, 10)
 				minion.attack += contribution - minion.dynamic_attack_bonus
 				minion.dynamic_attack_bonus = contribution
 
@@ -1438,7 +1491,7 @@ func get_private_choice_options(owner: int) -> Array:
 
 
 func _copy_unselected_choice(card: YXCardInstance, options: Array, selected: int, player: int) -> void:
-	if card == null or options.size() <= 1:
+	if card == null or card.choice_fragment or options.size() <= 1:
 		return
 	var remaining: Array = []
 	for index in options.size():
@@ -1446,10 +1499,12 @@ func _copy_unselected_choice(card: YXCardInstance, options: Array, selected: int
 			remaining.append_array(options[index].get("actions", []))
 	if remaining.is_empty():
 		return
-	var count: int = state.players[player].battlefield.filter(func(minion):
-		return minion is YXMinionState and minion.card_def.id == "min_xuedingledemaomao" and not minion.is_dead()).size()
-	if count <= 0:
+	var owner := state.players[player]
+	var has_cat := owner.battlefield.any(func(minion):
+		return minion is YXMinionState and minion.card_def.id == "min_xuedingledemaomao" and not minion.is_dead() and not minion.silenced)
+	if not has_cat or int(owner.revision_turns.get("cat_choice", -1)) == state.turn_number:
 		return
+	owner.revision_turns["cat_choice"] = state.turn_number
 	var definition := executor._copy_def_with_cost(card.card_def, card.card_def.cost)
 	var raw: Dictionary = definition.raw
 	raw["text"] = str(raw.get("text", "")) + "\n镜像：仅保留上次未选择的分支。"
@@ -1467,8 +1522,10 @@ func _copy_unselected_choice(card: YXCardInstance, options: Array, selected: int
 			var changed_raw: Dictionary = raw["effects"][i]
 			changed_raw["actions"] = updated
 			definition.effects[i] = YXEffectBlock.from_dict(changed_raw, definition.id, definition.card_type, false)
-	for _i in count:
-		state.players[player].add_drawn_card(state.make_card(definition, player, "hand"))
+	definition.keywords.erase("choose_one")
+	var fragment := state.make_card(definition, player, "hand")
+	fragment.choice_fragment = true
+	owner.add_drawn_card(fragment)
 
 
 func _after_hero_kill(owner: int, target: YXMinionState) -> void:

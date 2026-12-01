@@ -297,7 +297,7 @@ func _can_attack(minion: Dictionary) -> bool:
 	if bool(minion.get("can_attack", false)):
 		return true
 	var keywords: Array = minion.get("keywords", [])
-	return bool(minion.get("summoning_sick", false)) \
+	return not keywords.has("random_minion_attack") and bool(minion.get("summoning_sick", false)) \
 		and (keywords.has("charge") or keywords.has("rush"))
 
 
@@ -322,7 +322,7 @@ func _choose_attack(attacker: Dictionary, opponent: Dictionary) -> Dictionary:
 			taunts.append(entry)
 
 	var must_hit_taunt := not taunts.is_empty() and not flying
-	var hero_allowed := not must_hit_taunt and not rush_only
+	var hero_allowed := not must_hit_taunt and not rush_only and not bool(attacker.get("hero_attack_restricted", false))
 	var attack_value := int(attacker.get("attack", 0))
 
 	if Tuning.ATTACK_LETHAL_HERO and hero_allowed \

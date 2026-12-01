@@ -19,6 +19,7 @@ var game_over: bool = false
 var _special_winner := -1
 
 var _next_instance_id: int = 1
+var _next_board_order: int = 1
 
 # 魂种方案A全局成长计数：第 N 次召唤的魂种为 N/N，只影响新个体，不追溯。
 var hunzhong_summon_count: int = 0
@@ -105,6 +106,11 @@ func is_first_player(index: int) -> bool:
 var on_minion_damaged: Callable
 
 
+func record_entry(minion: YXMinionState) -> void:
+	minion.entry_order = _next_board_order
+	_next_board_order += 1
+
+
 func passive_value(minion: YXMinionState, action_type: String) -> int:
 	if minion == null or minion.is_dead() or minion.removed or minion.silenced:
 		return 0
@@ -136,6 +142,24 @@ func minion_attack(minion: YXMinionState) -> int:
 
 func minion_has_charge(minion: YXMinionState) -> bool:
 	return minion.has_keyword("charge") or (minion.card_def.tribe == "beast" and board_passive_total(minion.owner_index, "beast_charge_aura") > 0)
+
+
+func minion_has_rush(minion: YXMinionState) -> bool:
+	if minion.has_keyword("rush"):
+		return true
+	if minion.card_def.tribe != "beast":
+		return false
+	return players[minion.owner_index].battlefield.any(func(ally):
+		return ally != minion and ally is YXMinionState and passive_value(ally, "beast_rush_aura") > 0)
+
+
+func minion_hero_attack_restriction(attacker: YXMinionState) -> String:
+	if attacker.attacks_this_turn == 0 and passive_value(attacker, "minion_only_first_attack") > 0:
+		return "第一次攻击只能指定随从"
+	if passive_value(attacker, "no_solo_hero_attack") > 0 and not players[attacker.owner_index].battlefield.any(func(ally):
+		return ally is YXMinionState and ally != attacker and not ally.is_dead() and not ally.removed):
+		return "需要另一名友方随从才能攻击英雄"
+	return ""
 
 
 func damage_minion(minion: YXMinionState, amount: int) -> int:

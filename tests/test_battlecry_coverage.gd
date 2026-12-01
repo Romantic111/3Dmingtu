@@ -143,7 +143,7 @@ func _test_full_battlecry_audit(a) -> void:
 	var env = _assemble(6001)
 	var registry: YXActionRegistry = env["registry"]
 	var minions := _collectible_minions()
-	a.equal(minions.size(), 145, "卡库可收集随从总数为145")
+	a.equal(minions.size(), 146, "卡库可收集随从总数为146")
 
 	var categories := {
 		"damage": [], "summon": [], "discover": [], "draw": [],
@@ -183,15 +183,14 @@ func _test_full_battlecry_audit(a) -> void:
 		if card_action_count >= 2:
 			categories["composite"].append(def.id)
 
-	a.equal(battlecry_cards, 65, "带战吼的随从共65张")
-	a.equal(no_battlecry.size(), 80, "无战吼随从共80张")
+	a.equal(battlecry_cards, 93, "带战吼的随从共93张")
+	a.equal(battlecry_cards + no_battlecry.size(), minions.size(), "战吼审计覆盖全部可构筑随从")
 	a.equal(missing.size(), 0, "所有战吼动作类型均有已注册处理器（缺口：%s）" % str(missing))
 	a.check(battlecry_actions > 0, "战吼动作实例统计非空")
 	for key in ["damage", "summon", "discover", "draw", "buff", "choose", "conditional", "composite"]:
 		a.check(not categories[key].is_empty(), "战吼类别「%s」至少有一张卡" % key)
 	# 本次回归的哈莫雷特必须落在发现类，且发现类包含 2 张（哈莫雷特/大祭司）。
 	a.check(categories["discover"].has("min_hamuleite"), "哈莫雷特被归档为发现类战吼")
-	a.check(categories["discover"].has("min_dajisi"), "大祭司被归档为发现类战吼")
 	# 二次扫描：嵌套动作（then/options）也不得漏注册。
 	var nested_missing: Array = []
 	for def in minions:
@@ -328,6 +327,7 @@ func _test_discover_mirror_filter(a) -> void:
 		if def == null or def.cost > 3:
 			all_within_cost = false
 	a.check(all_within_cost, "大祭司发现候选均满足费用≤3的卡池过滤")
+	a.equal(pending.get("cost_delta"), 1, "大祭司的镜像加费1")
 
 
 # ---------------------------------------------------------------------------
@@ -343,7 +343,8 @@ func _test_summon_category(a) -> void:
 	a.equal(hunzhong.attack, 1, "魂种攻击为 1")
 	a.equal(hunzhong.health, 1, "魂种生命为 1")
 
-	_play(env, "min_hundengshouwangzhe", 0, 2)
+	_play(env, "min_yanghunren", 0, 2)
+	_play(env, "min_hundengshouwangzhe", 0, 4)
 	var taunt_token: YXMinionState = null
 	for minion in _minions_of(env, 0):
 		if minion.card_def.id == "tok_hunzhong" and minion.has_keyword("taunt"):
@@ -356,12 +357,12 @@ func _test_summon_category(a) -> void:
 	var wolves := 0
 	var wolf_stats_ok := true
 	for minion in _minions_of(env2, 0):
-		if minion.card_def.id == "tok_lang":
+		if minion.card_def.id == "tok_lang_2_2":
 			wolves += 1
-			if minion.attack != 1 or minion.health != 1:
+			if minion.attack != 3 or minion.health != 3:
 				wolf_stats_ok = false
 	a.equal(wolves, 2, "百兽之王战吼召唤两只狼")
-	a.check(wolf_stats_ok, "百兽之王的狼身材等于本回合已使用抉择数（1/1）")
+	a.check(wolf_stats_ok, "百兽之王在打出一张抉择牌后召唤两个3/3狼")
 
 
 func _test_draw_category(a) -> void:
@@ -402,10 +403,10 @@ func _test_draw_category(a) -> void:
 
 func _test_damage_category(a) -> void:
 	var env = _assemble(6401)
-	var enemy: YXMinionState = _play(env, "min_youlang", 1, 0)["minion"]
+	var enemy: YXMinionState = _play(env, "min_v2_grave_crawler", 1, 0)["minion"]
 	var hp_before: int = enemy.health
 	_play(env, "min_huoyanjingling", 0, 0, {"chosen": enemy})
-	a.check(enemy.is_dead(), "火焰精灵战吼造成 1 点伤害并击杀 1 血幼狼（前 %d）" % hp_before)
+	a.check(enemy.is_dead(), "火焰精灵战吼击杀 1 血随从（前 %d）" % hp_before)
 	a.equal(_minions_of(env, 1).size(), 0, "被击杀的敌方随从离开战场")
 
 	var env2 = _assemble(6402)
@@ -451,13 +452,14 @@ func _test_condition_positive_and_negative(a) -> void:
 	var env_wolf_neg = _assemble(6603)
 	var wolf_neg: YXMinionState = _play(env_wolf_neg, "min_huangyeyoulang", 0, 0)["minion"]
 	a.equal(wolf_neg.attack, 1, "荒野幼狼条件不满足：攻击保持 1")
-	a.equal(wolf_neg.health, 1, "荒野幼狼条件不满足：生命保持 1")
+	a.equal(wolf_neg.health, 2, "荒野幼狼未看到抉择牌时保持2血")
 
 	var env_wolf_pos = _assemble(6604)
-	env_wolf_pos["state"].players[0].played_choose_card_this_turn = true
 	var wolf_pos: YXMinionState = _play(env_wolf_pos, "min_huangyeyoulang", 0, 0)["minion"]
+	env_wolf_pos["executor"].minion_event("friendly_choice_played", 0)
+	env_wolf_pos["executor"].minion_event("friendly_choice_played", 0)
 	a.equal(wolf_pos.attack, 2, "荒野幼狼条件满足：攻击 +1")
-	a.equal(wolf_pos.health, 2, "荒野幼狼条件满足：生命 +1")
+	a.equal(wolf_pos.health, 3, "荒野幼狼每实例只成长一次")
 
 
 # ---------------------------------------------------------------------------
@@ -473,7 +475,7 @@ func _test_choose_one_category(a) -> void:
 	a.equal(pending.get("options", []).size(), 2, "双面游侠提供两个抉择分支")
 	var minion: YXMinionState = env["state"].players[0].battlefield[0]
 	a.equal(minion.attack, 2, "抉择未选前属性不变（攻击 2）")
-	a.equal(minion.health, 2, "抉择未选前属性不变（生命 2）")
+	a.equal(minion.health, 3, "抉择未选前保持3血")
 
 	# 通过控制器完成一次真实选择。
 	var ctrl_env := _make_controller(6702)
@@ -486,8 +488,9 @@ func _test_choose_one_category(a) -> void:
 	var pick := controller.issue_command({"type": "choice_pick", "player": 0, "index": 0})
 	a.check(bool(pick.get("ok", false)), "抉择分支选择成功")
 	var played_minion: YXMinionState = controller.state.players[0].battlefield[0]
-	a.equal(played_minion.attack, 3, "选择攻击分支后攻击 +1")
-	a.equal(played_minion.health, 2, "选择攻击分支后生命不变")
+	a.equal(played_minion.attack, 4, "攻击分支本回合+2攻")
+	a.equal(played_minion.health, 3, "选择攻击分支后生命不变")
+	a.check(played_minion.has_keyword("rush"), "攻击分支获得突袭")
 
 
 # ---------------------------------------------------------------------------
@@ -514,12 +517,12 @@ func _test_composite_category(a) -> void:
 
 	# 圣主：对所有敌方随从造成 2 点伤害，每消灭一个 +1/+1。
 	var env3 = _assemble(6803)
-	_play(env3, "min_youlang", 1, 0)
-	_play(env3, "min_youlang", 1, 1)
+	_play(env3, "min_v2_grave_crawler", 1, 0)
+	_play(env3, "min_v2_grave_crawler", 1, 1)
 	var saint: YXMinionState = _play(env3, "min_shengzhu", 0, 0)["minion"]
-	a.equal(_minions_of(env3, 1).size(), 0, "圣主战吼消灭两个敌方幼狼")
+	a.equal(_minions_of(env3, 1).size(), 0, "圣主战吼消灭两个敌方随从")
 	a.equal(saint.attack, 9, "圣主按击杀数获得 +2 攻击（7→9）")
-	a.equal(saint.health, 7, "圣主按击杀数获得 +2 生命（5→7）")
+	a.equal(saint.health, 9, "圣主按击杀数获得 +2 生命（7→9）")
 
 	# 死亡之翼：消灭所有随从，弃掉己方手牌。
 	var env4 = _assemble(6804)
@@ -554,18 +557,22 @@ func _test_extra_battlecry_effects(a) -> void:
 	var own_other: YXMinionState = _play(env3, "min_youlang", 0, 1)["minion"]
 	var enemy: YXMinionState = _play(env3, "min_youlang", 1, 0)["minion"]
 	var bounty: YXMinionState = _play(env3, "min_shangjinfabuyuan", 0, 0)["minion"]
-	a.check(own_other.marked, "赏金发布员标记己方其他随从")
-	a.check(enemy.marked, "赏金发布员标记敌方随从")
-	a.check(not bounty.marked, "赏金发布员不标记自己")
+	var marks: Dictionary = env3["state"].players[0].beast_bounties
+	a.check(not marks.has(own_other.instance_id), "赏金发布员不标记友方随从")
+	a.check(marks.has(enemy.instance_id), "赏金发布员标记敌方随从")
+	a.check(not marks.has(bounty.instance_id), "赏金发布员不标记自己")
 
 	# 均衡之主：友方随从属性对称（空场满足）时装备均衡之剪。
 	var env4 = _assemble(6904)
+	_play(env4, "min_youlang", 0, 1)
 	_play(env4, "min_junhengzhusait", 0, 0)
 	a.not_null(env4["state"].players[0].equipment, "均衡之主战吼装备均衡之剪")
-	a.equal(env4["state"].players[0].equipment.card_def.id, "equip_junhengzhijian", "装备来源为均衡之剪")
+	if env4["state"].players[0].equipment != null:
+		a.equal(env4["state"].players[0].equipment.card_def.id, "equip_junhengzhijian", "装备来源为均衡之剪")
 
 	# 火灵学徒 / 星祈侍从：下一技能修正。
 	var env5 = _assemble(6905)
+	env5["state"].players[0].spell_schools_this_turn["fire"] = true
 	_play(env5, "min_huolingxuetu", 0, 0)
 	a.equal(env5["state"].players[0].next_skill_damage_bonus, 1, "火灵学徒战吼使下一技能伤害 +1")
 	_play(env5, "min_xingqishicong", 0, 1)
@@ -588,6 +595,8 @@ func _test_skill_modifier_consumption(a) -> void:
 	var env := _make_controller(7001, "hero_xiaoyan", "hero_jisi")
 	var controller: YXMatchController = env["controller"]
 	_grant_coins(controller, 0, 10)
+	controller.issue_command({"type": "play_card", "player": 0, "instance_id": _give_card(controller, "spl_huoxing"),
+		"chosen": {"type": "hero", "player": 1}})
 	var iid := _give_card(controller, "min_huolingxuetu")
 	controller.issue_command({"type": "play_card", "player": 0, "instance_id": iid, "slot": 0})
 	a.equal(controller.state.players[0].next_skill_damage_bonus, 1, "火灵学徒加成已挂起")
@@ -622,10 +631,11 @@ func _test_skill_modifier_consumption(a) -> void:
 	controller3.issue_command({"type": "play_card", "player": 0, "instance_id": iid4, "slot": 1})
 	controller3.issue_command({"type": "choice_pick", "player": 0, "index": 0})
 	var ranger: YXMinionState = controller3.state.players[0].battlefield[1]
-	a.equal(ranger.attack, 3, "荒野之主使抉择同时执行攻击分支（2→3）")
-	a.equal(ranger.health, 3, "荒野之主使抉择同时执行生命分支（2→3）")
+	a.equal(ranger.attack, 4, "荒野之主使抉择执行+2攻分支")
+	a.equal(ranger.health, 5, "荒野之主使抉择执行+2血分支")
 	var iid5 := _give_card(controller3, "min_huangyejisi")
 	controller3.issue_command({"type": "play_card", "player": 0, "instance_id": iid5, "slot": 2})
 	var priest: YXMinionState = controller3.state.players[0].battlefield[2]
-	a.equal(priest.attack, 4, "荒野祭司重复本回合首个抉择效果（攻击 3→4）")
-	a.equal(priest.health, 5, "荒野祭司重复本回合首个抉择效果（生命 4→5）")
+	a.equal(priest.attack, 4, "重复原牌效果未改变祭司身材")
+	a.equal(ranger.attack, 6, "荒野祭司只重复双面游侠先执行的+2攻分支")
+	a.equal(ranger.health, 5, "荒野祭司不重复双选的第二个分支")

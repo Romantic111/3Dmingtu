@@ -11,6 +11,7 @@ var queue: YXEventQueue = null
 var errors: Array[String] = []
 var on_draw: Callable
 var on_cleanup: Callable
+var on_start_turn: Callable
 var on_end_turn: Callable
 
 
@@ -128,6 +129,9 @@ func _enter_phase(event_queue: YXEventQueue, next_phase: String) -> void:
 		[state.active_index], {"phase": next_phase, "turn_number": state.turn_number}
 	)
 	match next_phase:
+		"start":
+			if on_start_turn.is_valid():
+				on_start_turn.call(state.active_index)
 		"draw":
 			_execute_draw_phase(event_queue)
 		"end":
@@ -186,6 +190,16 @@ func _execute_cleanup_phase(event_queue: YXEventQueue) -> void:
 	for seat in state.players:
 		seat.last_turn_damage_taken = seat.damage_taken_this_turn
 		seat.damage_taken_this_turn = 0
+		seat.hero_hit_this_turn = false
+		seat.dead_undead_this_turn = 0
+		seat.dead_beasts_this_turn = 0
+		for minion in seat.battlefield:
+			if minion is YXMinionState:
+				minion.attack -= minion.temporary_attack
+				minion.temporary_attack = 0
+				for keyword in minion.temporary_keywords:
+					minion.keywords.erase(keyword)
+				minion.temporary_keywords.clear()
 	player.hero_power_used_this_turn = false
 	var unfrozen: Array = []
 	for minion in player.battlefield:
@@ -230,7 +244,15 @@ func _reset_turn_stats(player: YXPlayerState) -> void:
 	player.played_choose_card_this_turn = false
 	player.minions_played_this_turn = 0
 	player.cards_played_this_turn = 0
+	player.minion_cards_played_this_turn = 0
+	player.spell_schools_this_turn.clear()
 	player.choose_cards_played_this_turn = 0
 	player.first_choice_actions_this_turn.clear()
+	player.first_choice_source = null
+	player.first_choice_spell = false
+	if player.spell_discount_on_turn == player.turn_count:
+		player.temporary_spell_discount += player.scheduled_spell_discount
+		player.scheduled_spell_discount = 0
+		player.spell_discount_on_turn = -1
 	player.first_choice_turn = -1
 	player.first_choice_target = null

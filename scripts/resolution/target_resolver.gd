@@ -49,7 +49,7 @@ func _resolve_enum(target: String, owner_index: int, source: Variant, context: D
 			if effect != null and effect.target != null:
 				return resolve(effect.target, context)
 			return _as_list(source)
-		"chosen", "chosen_hero", "chosen_minion", "chosen_friendly_minion":
+		"chosen", "chosen_hero", "chosen_minion", "chosen_friendly_minion", "chosen_friendly_character":
 			return _as_list(context.get("chosen", null))
 		"opposite_of_chosen":
 			return _resolve_opposite(context)
@@ -137,6 +137,10 @@ func filtered_candidates(candidates: Array, filter_name: Variant, owner_index: i
 				keep = minion.card_def.id == "tok_hunzhong"
 			"enemy_minion":
 				keep = minion.owner_index == state.opponent_index(owner_index)
+			"friendly_minion":
+				keep = minion.owner_index == owner_index
+			"combo_wounded_enemy":
+				keep = minion.owner_index != owner_index and minion.health < minion.max_health and state.players[owner_index].cards_played_this_turn > 0
 			"friendly_beast", "friendly_demon":
 				keep = minion.owner_index == owner_index and minion.card_def.tribe == filter_name.trim_prefix("friendly_")
 			"healthy_minion":
@@ -147,6 +151,8 @@ func filtered_candidates(candidates: Array, filter_name: Variant, owner_index: i
 				keep = minion.frozen
 			"weak_enemy_minion":
 				keep = minion.owner_index != owner_index and state.minion_attack(minion) <= 2
+			"borrowable_enemy_beast":
+				keep = minion.owner_index != owner_index and minion.card_def.tribe == "beast" and state.players[owner_index].has_empty_battlefield_slot()
 			"minion":
 				keep = true
 			_:

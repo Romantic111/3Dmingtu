@@ -25,12 +25,13 @@ func run() -> int:
 	_test_deck_count_and_compliance(a, decks, db)
 	_test_legendary_rule(a, db)
 	_test_hero_filter(a, decks, db)
+	_test_priest_presets(a, decks, db)
 	_test_reject_bad_files(a, db)
 	return a.finish()
 
 
 func _test_deck_count_and_compliance(a, decks, db) -> void:
-	a.equal(decks.decks.size(), 9, "外部配置含 9 套预组")
+	a.equal(decks.decks.size(), 11, "十位英雄共有十一套预组")
 	var all_ids: Array = []
 	for hero in db.heroes.values():
 		all_ids.append(hero.id)
@@ -141,8 +142,22 @@ func _test_hero_filter(a, decks, db) -> void:
 		var ids: Array = decks.get_decks_for_hero(hero.id)
 		a.check(ids.size() >= 1, "英雄 %s 至少有 1 套可用预组" % hero.id)
 	var overview: Array = decks.list_decks()
-	a.equal(overview.size(), 9, "概览列表含 9 套")
+	a.equal(overview.size(), 11, "概览列表含十一套预组")
 	a.check(overview[0] is Dictionary, "概览条目为纯字典")
+
+
+func _test_priest_presets(a, decks, db: YXCardDatabase) -> void:
+	a.equal(decks.get_decks_for_hero("hero_feitong"), ["deck_feitong", "deck_feitong_shadow"], "绯瞳有两套可选预组")
+	for entry in [["deck_feitong", false], ["deck_feitong_shadow", true]]:
+		var cards: Array = decks.get_cards(entry[0])
+		var profile := DeckConfigScript.priest_spell_profile("priest", cards, db)
+		a.equal(profile["holy"], not entry[1], str(entry[0]) + " 神圣派系状态匹配")
+		a.equal(profile["shadow"], entry[1], str(entry[0]) + " 暗影派系状态匹配")
+		var match_controller := YXMatchController.new(db)
+		var started := match_controller.start_match(["hero_feitong", "hero_feitong"], [cards, cards], 1129, 0, false)
+		a.check(started, str(entry[0]) + " 可进入对局")
+		if started:
+			a.equal(match_controller.state.players[0].shadow_priest, entry[1], str(entry[0]) + " 开局转换与构筑状态一致")
 
 
 func _test_reject_bad_files(a, db) -> void:

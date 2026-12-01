@@ -6,7 +6,7 @@ extends RefCounted
 
 
 const CHOSEN_TARGETS: Array[String] = [
-	"chosen", "chosen_hero", "chosen_minion", "chosen_friendly_minion",
+	"chosen", "chosen_hero", "chosen_minion", "chosen_friendly_minion", "chosen_friendly_character",
 	"opposite_of_chosen", "adjacent_of_chosen",
 ]
 const TARGETLESS_ACTIONS: Array[String] = [
@@ -61,7 +61,7 @@ static func _chosen_target_unavailable(action: Dictionary, context: Dictionary) 
 		return false
 	var chosen = context.get("chosen", null)
 	if chosen == null:
-		return true
+		return not bool(action.get("allow_no_target", false))
 	if not chosen is YXMinionState:
 		return false
 	if chosen.removed or bool(context.get("chosen_removed", false)):

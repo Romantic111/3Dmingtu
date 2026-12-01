@@ -9,6 +9,7 @@ const STATE_ZERO_ATTACK := "zero_attack"
 const STATE_NO_EQUIPMENT := "no_equipment"
 const STATE_NOT_ACTIVE := "not_active"
 const STATE_DAMAGE_RESTRICTED := "damage_restricted"
+const STATE_RANDOM_ATTACK := "random_minion_attack"
 
 const REASONS := {
 	STATE_READY: "可以攻击",
@@ -19,6 +20,7 @@ const REASONS := {
 	STATE_NO_EQUIPMENT: "未装备武器",
 	STATE_NOT_ACTIVE: "当前不是己方回合",
 	STATE_DAMAGE_RESTRICTED: "当前不能造成伤害",
+	STATE_RANDOM_ATTACK: "回合开始时自动随机攻击一名其他随从",
 }
 
 
@@ -35,6 +37,8 @@ static func minion_state(minion: Dictionary, attacked_this_turn: bool = false) -
 		state = STATE_ZERO_ATTACK
 	elif bool(minion.get("damage_restricted", false)):
 		state = STATE_DAMAGE_RESTRICTED
+	elif keywords.has("random_minion_attack"):
+		state = STATE_RANDOM_ATTACK
 	elif bool(minion.get("reborn_attack_lock", false)):
 		state = STATE_SUMMONING_SICK
 	elif attacked_this_turn and not (keywords.has("windfury") and can_attack):

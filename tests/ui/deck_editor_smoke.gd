@@ -38,7 +38,7 @@ func run() -> Dictionary:
 	get_tree().root.add_child(editor)
 	editor.setup(db, TEST_SAVE_PATH)
 	await get_tree().process_frame
-	_check(editor._class_buttons.size() == 9, "编辑器提供九名英雄职业入口")
+	_check(editor._class_buttons.size() == 10, "编辑器提供十名英雄职业入口")
 	editor._choose_hero("hero_huangquan")
 	_check(editor._pool_buttons.has("spl_liangbai_jushang"), "多职业卡包含本职业即进入卡池")
 	_check(_pool_is_sorted(editor), "卡池按费用排序")
@@ -111,7 +111,7 @@ func run() -> Dictionary:
 	await get_tree().process_frame
 	_check(main._start_screen != null, "编辑器独立返回开局流程")
 	main._start_screen._choose_hero("hero_huangquan")
-	_check(main._start_screen._deck_buttons.size() == 10, "开局并列一套自组与九套预组")
+	_check(main._start_screen._deck_buttons.size() == 12, "开局并列一套自组与十一套预组")
 	_check(str(main._start_screen._deck_buttons["user:user_deck_1"].text).contains("【自组】"),
 		"开局列表标注自组来源")
 	_check(main._start_screen._deck_buttons["deck_xiaoyan"].disabled, "非本职业预组置灰不可选")

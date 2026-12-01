@@ -37,7 +37,15 @@ func _run() -> void:
 			regions[art.atlas.resource_path + str(art.region)] = true
 		elif art != null:
 			regions[art.resource_path] = true
-	_check(regions.size() == 9, "九名英雄使用独立头像")
+	_check(regions.size() == 10, "十名英雄使用独立头像")
+	start._hero_buttons["hero_feitong"].pressed.emit()
+	var holy_deck: Button = start._deck_buttons.get("deck_feitong")
+	var shadow_deck: Button = start._deck_buttons.get("deck_feitong_shadow")
+	_check(holy_deck != null and not holy_deck.disabled, "绯瞳可选择神圣牧师预组")
+	_check(shadow_deck != null and not shadow_deck.disabled, "绯瞳可选择暗牧预组")
+	start._hero_buttons["hero_sylvan_ranger"].pressed.emit()
+	start._deck_buttons["deck_sylvan_ranger"].pressed.emit()
+	_check(not start._confirm.disabled, "选择西尔凡游侠和月林守望后允许开战")
 	start._hero_buttons["hero_huangquan"].pressed.emit()
 	_check(start._deck_buttons["deck_xiaoyan"].disabled, "卡组入口按英雄职业校验")
 	start._deck_buttons["deck_huangquan"].pressed.emit()

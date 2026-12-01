@@ -13,6 +13,7 @@ var death_handler: YXDeathHandler = null
 var before_attack: Callable
 var before_hero_attack: Callable
 var after_hero_kill: Callable
+var after_minion_combat: Callable
 var errors: Array[String] = []
 
 
@@ -42,6 +43,8 @@ func validate_attack(attacker: YXMinionState, target_type: String, target_index:
 		return {"ok": false, "reason": "只能用当前行动玩家的随从攻击"}
 	if not state.players[attacker.owner_index].battlefield.has(attacker):
 		return {"ok": false, "reason": "攻击者不在战场上"}
+	if attacker.has_keyword("random_minion_attack"):
+		return {"ok": false, "reason": "该随从只能自动随机攻击随从"}
 	if attacker.reborn_attack_lock or attacker.attacks_this_turn >= attacker.attack_limit():
 		return {"ok": false, "reason": "该随从本回合已攻击"}
 	if attacker.frozen:
@@ -51,7 +54,7 @@ func validate_attack(attacker: YXMinionState, target_type: String, target_index:
 	if state.minion_attack(attacker) <= 0:
 		return {"ok": false, "reason": "攻击力为 0"}
 	var has_charge := state.minion_has_charge(attacker)
-	var has_rush := attacker.has_keyword("rush")
+	var has_rush := state.minion_has_rush(attacker)
 	if attacker.summoning_sick and not has_charge and not has_rush:
 		return {"ok": false, "reason": "召唤失调，本回合不能攻击"}
 	# 设计文档裁定：冲锋优先于突袭。同时具备 charge 与 rush 时按冲锋处理，
@@ -60,6 +63,9 @@ func validate_attack(attacker: YXMinionState, target_type: String, target_index:
 		return {"ok": false, "reason": "突袭随从入场当回合不能攻击英雄"}
 
 	if target_type == "hero":
+		var restriction := state.minion_hero_attack_restriction(attacker)
+		if not restriction.is_empty():
+			return {"ok": false, "reason": restriction}
 		var opponent := state.players[state.opponent_index(attacker.owner_index)]
 		if opponent.is_dead():
 			return {"ok": false, "reason": "目标英雄已死亡"}
@@ -100,6 +106,28 @@ func attack(attacker: YXMinionState, target_type: String, target_index: int = -1
 	return {"ok": true, "target_type": target_type, "target_index": target_index}
 
 
+func attack_random_minion(attacker: YXMinionState, on_summon: bool = false) -> void:
+	## 由出牌或回合开始的原子调用，向现有攻击流程提交一个随机目标。
+	var owner := state.players[attacker.owner_index]
+	if state.game_over or attacker.owner_index != state.active_index or not owner.battlefield.has(attacker):
+		return
+	if attacker.is_dead() or attacker.removed or attacker.frozen or attacker.reborn_attack_lock:
+		return
+	if attacker.attacks_this_turn >= attacker.attack_limit() or (attacker.summoning_sick and not on_summon):
+		return
+	if owner.damage_is_restricted() or state.minion_attack(attacker) <= 0:
+		return
+	var candidates: Array[YXMinionState] = []
+	for player in state.players:
+		for minion in player.battlefield:
+			if minion is YXMinionState and minion != attacker and not minion.is_dead() and not minion.removed:
+				if player == owner or not minion.stealth:
+					candidates.append(minion)
+	if not candidates.is_empty():
+		var defender := candidates[state.rng.next_int(0, candidates.size() - 1)]
+		_execute_attack(queue, attacker, "minion", defender.slot, defender)
+
+
 
 func hero_attack(attacker_index: int, target_type: String, target_index: int = -1) -> Dictionary:
 	var options := legal_hero_targets(attacker_index)
@@ -117,7 +145,7 @@ func hero_attack(attacker_index: int, target_type: String, target_index: int = -
 			before_hero_attack.call(attacker_index, target_type, target)
 		if target is YXMinionState:
 			state.damage_minion(target, power)
-			if not enemy.damage_is_restricted() and player.take_damage(state.minion_attack(target)) > 0 and target.stealth:
+			if not enemy.damage_is_restricted() and player.take_damage(state.minion_attack(target), target.owner_index) > 0 and target.stealth:
 				target.remove_stealth()
 			var killed: bool = target.is_dead()
 			death_handler.register_death(target)
@@ -126,7 +154,7 @@ func hero_attack(attacker_index: int, target_type: String, target_index: int = -
 				after_hero_kill.call(attacker_index, target)
 		else:
 			var before := enemy.health
-			enemy.take_damage(power)
+			enemy.take_damage(power, attacker_index)
 			event_queue.emit("hero_damaged", player.hero_def.id, "hero_attack", [enemy.player_index], {"damage": before - enemy.health, "health_before": before, "health_after": enemy.health})
 		if player.equipment != null:
 			player.equipment.remaining_durability -= 1
@@ -179,9 +207,10 @@ func _execute_attack(
 	## 原子内的实际攻击结算；攻击触发与死亡效果由统一分发器和死亡处理器结算。
 	event_queue.emit(
 		"attack_declared", attacker.card_def.id, "minion_attack",
-		[attacker.owner_index, state.opponent_index(attacker.owner_index)],
+		[attacker.owner_index, defender.owner_index if defender is YXMinionState else state.opponent_index(attacker.owner_index)],
 		{
 			"attacker_instance": attacker.instance_id,
+			"defender_instance": defender.instance_id if defender is YXMinionState else -1,
 			"target_type": target_type,
 			"target_index": target_index,
 			"attack_value": state.minion_attack(attacker),
@@ -200,7 +229,8 @@ func _execute_attack(
 		var opponent := state.players[state.opponent_index(attacker.owner_index)]
 		var health_before := opponent.health
 		var armor_before := opponent.armor
-		opponent.take_damage(state.minion_attack(attacker))
+		opponent.armor = maxi(0, opponent.armor - state.passive_value(attacker, "attack_hero_armor_strip"))
+		opponent.take_damage(state.minion_attack(attacker), attacker.owner_index)
 		event_queue.emit(
 			"hero_damaged", attacker.card_def.id, "minion_attacks_hero",
 			[opponent.player_index],
@@ -219,9 +249,9 @@ func _execute_attack(
 	var target_minion: YXMinionState = defender
 	var attacker_health_before := attacker.health
 	var defender_health_before := target_minion.health
-	state.damage_minion(target_minion, state.minion_attack(attacker))
+	var dealt := state.damage_minion(target_minion, state.minion_attack(attacker))
 	if attacker.has_keyword("trample") and state.minion_attack(attacker) > defender_health_before:
-		state.players[target_minion.owner_index].take_damage(state.minion_attack(attacker) - defender_health_before)
+		state.players[target_minion.owner_index].take_damage(state.minion_attack(attacker) - defender_health_before, attacker.owner_index)
 	if not state.players[target_minion.owner_index].damage_is_restricted() and state.damage_minion(attacker, state.minion_attack(target_minion)) > 0 and target_minion.stealth:
 		target_minion.remove_stealth()
 	event_queue.emit(
@@ -252,6 +282,8 @@ func _execute_attack(
 	# 死亡阶段负责：入场顺序建队 → 亡语 → 衍生死亡嵌套 → 复生 → 归弃/移除。
 	death_handler.register_death(target_minion)
 	death_handler.register_death(attacker)
+	if after_minion_combat.is_valid():
+		after_minion_combat.call(attacker, target_minion, dealt)
 	death_handler.process_deaths()
 
 

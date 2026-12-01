@@ -179,6 +179,13 @@ func setup_battlefield(card: Dictionary, selected: bool, targeted: bool, attack_
 	_stat_badge("CostBadge", int(card.get("cost", 0)), Vector2(0, 0), P.C_MANA)
 	_stat_badge("AttackBadge", int(card.get("attack", 0)), Vector2(0, 61), P.C_MENU_LINE)
 	_stat_badge("HealthBadge", int(card.get("health", 0)), Vector2(65, 61), P.C_BLOOD)
+	if bool(card.get("bounty_marked", false)):
+		var bounty := Factory.cjk_label("赏", P.CJK_12, P.C_MENU_GOLD)
+		bounty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bounty.position = Vector2(38, 63)
+		bounty.add_theme_color_override("font_outline_color", P.C_BG_DARK)
+		bounty.add_theme_constant_override("outline_size", 4)
+		add_child(bounty)
 	_freeze_icon = Factory.icon("freeze", Vector2(18, 18), P.C_ICE)
 	_freeze_icon.position = Vector2(69, 1)
 	add_child(_freeze_icon)

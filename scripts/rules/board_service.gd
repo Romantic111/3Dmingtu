@@ -37,17 +37,17 @@ func summon(card_instance: YXCardInstance, slot: int, context: Dictionary = {}) 
 			return
 		var minion := YXMinionState.create(card_instance.card_def, owner_index, slot, card_instance.instance_id)
 		minion.card_instance = card_instance
-		if card_instance.corrupted:
-			var upgrade: Dictionary = card_instance.card_def.raw.get("corrupt_upgrade", {})
-			minion.attack += int(upgrade.get("attack", 0))
-			minion.health += int(upgrade.get("health", 0))
-			minion.max_health += int(upgrade.get("health", 0))
-			var keyword := str(upgrade.get("keyword", "windfury" if card_instance.card_def.id == "min_mengqin" else ""))
-			if not keyword.is_empty() and not minion.has_keyword(keyword):
-				minion.keywords.append(keyword)
+		state.record_entry(minion)
+		minion.apply_corruption()
 		entered.append(minion)
 		card_instance.zone = "battlefield"
 		player.battlefield[slot] = minion
+		if minion.card_def.tribe == "beast" and state.board_passive_total(owner_index, "beast_rush_aura") > state.passive_value(minion, "beast_rush_aura"):
+			if int(player.revision_turns.get("beast_charge", -1)) != state.turn_number:
+				player.revision_turns["beast_charge"] = state.turn_number
+				if not minion.has_keyword("charge"):
+					minion.keywords.append("charge")
+					minion.temporary_keywords.append("charge")
 		player.minions_played_this_turn += 1
 		event_queue.emit(
 			"minion_summoned", card_instance.get_id(), "summon_minion",

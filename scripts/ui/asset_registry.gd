@@ -97,6 +97,7 @@ const ICONS := {
 	"class_neutral": "chess_pawn.png",
 	"class_druid": "resource_wood.png",
 	"class_hunter": "bow.png",
+	"class_ranger": "bow.png",
 	"class_mage": "book_open.png",
 	"class_rogue": "hand.png",
 	"class_warlock": "skull.png",

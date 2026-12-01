@@ -6,11 +6,11 @@ const Vocab = preload("res://scripts/data/effect_vocabulary.gd")
 const Aliases = preload("res://scripts/data/token_aliases.gd")
 
 const EXPECTED_COUNTS = {
-	"heroes": 9,
-	"minions": 145,
+	"heroes": 10,
+	"minions": 146,
 	"spells": 147,
 	"equipment": 2,
-	"tokens": 20,
+	"tokens": 24,
 }
 
 var errors: Array[String] = []
@@ -218,6 +218,8 @@ func _validate_action(action: Dictionary, path: String, card_id: String, effect_
 		_error(path + ".cap_rule", "未知杀币上限模式")
 	if action.has("strict_no_overflow") and not action["strict_no_overflow"] is bool:
 		_error(path + ".strict_no_overflow", "必须是布尔值")
+	if action_type == "borrow_minion" and action.has("turns") and not _is_positive_integer(action["turns"]):
+		_error(path + ".turns", "必须是正整数")
 	if action_type == "gain_coin" and action.has("kind") and not ["temp", "coin_gain"].has(str(action["kind"])):
 		_error(path + ".kind", "未知杀币类型")
 	if action_type == "gain_keyword" and not Vocab.KEYWORDS.has(str(action.get("keyword", ""))):

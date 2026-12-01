@@ -73,18 +73,19 @@ func _run() -> void:
 
 
 func _test_real_control_signals(db, decks, root: Node) -> void:
-	var controller: YXMatchController
+	var controller := ControllerScript.new(db)
 	var cards := [
 		decks.get_cards(decks.get_decks_for_hero("hero_huangquan")[0]),
 		decks.get_cards(decks.get_decks_for_hero("hero_aoruilian")[0]),
 	]
-	for seed in range(20250101, 20250201):
-		controller = ControllerScript.new(db)
-		controller.start_match(["hero_huangquan", "hero_aoruilian"], cards, seed, 0, false)
-		var hand: Array = controller.get_active_view()["players"][0]["hand_cards"]
-		var names := hand.map(func(card): return card["name"])
-		if names.has("拾荒者") and names.has("炎龙兽"):
-			break
+	var started := controller.start_match(["hero_huangquan", "hero_aoruilian"], cards, 20250101, 0, false)
+	_check(started, "点击交互测试可用新版预组开局")
+	if not started:
+		return
+	var player := controller.state.players[0]
+	player.hand.clear()
+	for id in ["min_shizhezhe", "min_yanlongshou"]:
+		player.hand.append(controller.state.make_card(db.get_card(id), 0, "hand"))
 	var battle = BattleScreenScript.new()
 	root.add_child(battle)
 	battle.setup(controller)
@@ -92,7 +93,7 @@ func _test_real_control_signals(db, decks, root: Node) -> void:
 
 	var normal_iid := _hand_instance_id(battle, "拾荒者")
 	var targeted_iid := _hand_instance_id(battle, "炎龙兽")
-	_check(normal_iid > 0 and targeted_iid > 0, "固定种子起手包含普通与指向战吼随从")
+	_check(normal_iid > 0 and targeted_iid > 0, "交互夹具包含普通与指向战吼随从")
 	if normal_iid < 0 or targeted_iid < 0:
 		battle.free()
 		return
@@ -176,7 +177,7 @@ func _test_ai_mode(db, decks, root: Node) -> void:
 	_check(start._mode == "hotseat", "人机：默认保持热座模式")
 	start._set_mode("ai")
 	_check(start._ai_panel.visible, "人机：AI 对手选择区可见")
-	_check(start._ai_hero_select.item_count == 10, "人机：AI 英雄下拉含随机和九名英雄")
+	_check(start._ai_hero_select.item_count == 11, "人机：AI 英雄下拉含随机和十名英雄")
 	start._choose_hero("hero_huangquan")
 	var player_deck: String = ""
 	for deck_id in start._deck_buttons:

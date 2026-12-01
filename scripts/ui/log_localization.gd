@@ -38,6 +38,7 @@ const KEYWORD_NAMES := {
 	"reborn": "复生",
 	"deathrattle": "亡语",
 	"windfury": "风怒",
+	"random_minion_attack": "随机攻击随从",
 	"corrupt": "腐蚀",
 	"secret": "奥秘",
 	"quest": "任务",
@@ -345,7 +346,7 @@ static func _target_name(
 	if event_id == "attack_declared":
 		if str(data.get("target_type", "minion")) == "hero":
 			return _hero_name(targets, hero_names)
-		return "随从"
+		return str(instances.get(str(data.get("defender_instance", -1)), "随从"))
 	if event_id in ["hero_damaged", "armor_gained", "coins_gained", "fatigue", "draw_card", "card_created", "temp_coins_cleared"]:
 		return _hero_name(targets, hero_names)
 	if event_id in ["minion_damaged", "minion_buffed", "minion_frozen", "stealth_removed"]:
