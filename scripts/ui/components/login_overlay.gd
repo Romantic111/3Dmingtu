@@ -107,7 +107,7 @@ func _ready() -> void:
 
 func setup(account_service: RefCounted) -> void:
 	_account_service = account_service
-	var first_time := _account_service == null or not _account_service.has_any_account()
+	var first_time: bool = _account_service == null or not bool(_account_service.has_any_account())
 	_set_register_mode(first_time)
 	if not first_time and _username_input != null:
 		_username_input.text = str(_account_service.last_username)
