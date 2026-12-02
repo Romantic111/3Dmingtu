@@ -2,6 +2,7 @@ extends Control
 ## 对战界面（阶段三）：暗黑像素风成品 UI，保留热座交互契约。
 
 signal return_requested
+signal match_finished(summary: Dictionary)
 ## 硬性契约：本界面绝不触碰 GameState；只读 MatchController.get_view() 快照渲染，
 ## 所有操作通过 issue_command 发出，刷新通过 subscribe 事件驱动。
 ## 功能：手牌区 / 战场 10 位 / 英雄区 / 牌库弃牌计数 / 发现抉择弹窗 / 目标高亮 /
@@ -41,6 +42,7 @@ const SPELL_DROP_ZONE := Rect2(0.04, 0.20, 0.76, 0.37)
 var _controller: YXMatchController = null
 var _database: YXCardDatabase = null
 var _local_seat: int = -1
+var _match_recorded: bool = false
 var _view: Dictionary = {}
 var _selected_hand_instance: int = -1   # 选中的手牌（待召唤/施法）
 var _selected_attacker_instance: int = -1  # 选中的攻击者
@@ -97,6 +99,7 @@ func setup(
 ) -> void:
 	_controller = controller
 	_local_seat = local_seat
+	_match_recorded = false
 	if database == null:
 		database = DatabaseScript.load_from_path("res://data/card_library_v0.1.2.json")
 	_database = database
@@ -495,6 +498,19 @@ func _refresh(view: Dictionary, clear_selection: bool = true) -> void:
 	_render_log()
 	_render_pending(view, bottom, handoff)
 	_render_overlay(view, handoff, over)
+	if over and not _match_recorded and players.size() >= 2:
+		_match_recorded = true
+		var my_seat := _local_seat if _local_seat >= 0 else 0
+		var opp_seat := 1 - my_seat
+		var res := "draw" if bool(view.get("is_draw", false)) else ("win" if int(view.get("winner_index", -1)) == my_seat else "loss")
+		match_finished.emit({
+			"player_hero_id": str(players[my_seat].get("hero_id", "")),
+			"player_hero_name": str(players[my_seat].get("hero_name", "")),
+			"opponent_hero_id": str(players[opp_seat].get("hero_id", "")),
+			"opponent_hero_name": str(players[opp_seat].get("hero_name", "")),
+			"result": res,
+			"turns": int(view.get("turn_number", 0)),
+		})
 	var waiting := handoff or over or remote_waiting or _ai_slots.has(active) or bool(view.get("pending_interaction", {}).get("active", false))
 	if _hand_tooltip != null and (waiting or (_hand_tooltip.visible_instance_id() >= 0 and _find_hand_card(_hand_tooltip.visible_instance_id()).is_empty())):
 		_hand_tooltip.hide_tooltip()

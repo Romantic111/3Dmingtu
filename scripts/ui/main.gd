@@ -6,12 +6,14 @@ extends Control
 const DatabaseScript = preload("res://scripts/data/card_database.gd")
 const DeckConfigScript = preload("res://scripts/services/deck_config_service.gd")
 const AccountServiceScript = preload("res://scripts/services/account_service.gd")
+const MatchHistoryServiceScript = preload("res://scripts/services/match_history_service.gd")
 const ControllerScript = preload("res://scripts/engine/match_controller.gd")
 const OnlineClientScript = preload("res://scripts/net/online_client.gd")
 const RemoteControllerScript = preload("res://scripts/net/remote_match_controller.gd")
 const NetConfigScript = preload("res://scripts/net/network_config.gd")
 const OnlineLobbyScript = preload("res://scripts/ui/components/online_lobby_overlay.gd")
 const LoginOverlayScript = preload("res://scripts/ui/components/login_overlay.gd")
+const MatchHistoryScreenScript = preload("res://scripts/ui/components/match_history_screen.gd")
 const StartScreenScene = preload("res://scenes/start_screen.tscn")
 const BattleScreenScene = preload("res://scenes/battle_screen.tscn")
 const DeckEditorScene = preload("res://scenes/deck_editor.tscn")
@@ -27,19 +29,23 @@ const LEGACY_USER_DECKS_PATH := "res://data/user_decks.json"
 
 var user_decks_path: String = USER_DECKS_PATH
 var accounts_path: String = AccountServiceScript.DEFAULT_PATH
+var history_path: String = MatchHistoryServiceScript.DEFAULT_PATH
 var ai_action_delay: float = -1.0
 var _db: YXCardDatabase = null
 var _deck_service: YXDeckConfigService = null
 var _user_deck_service: YXDeckConfigService = null
 var _account_service: RefCounted = null
+var _history_service: RefCounted = null
 var _controller: YXMatchController = null
 var _online_client: Node = null
 var _online_lobby: Control = null
 var _login_overlay: Control = null
 var _pending_online: Dictionary = {}
+var _current_match_mode: String = "local"
 var _start_screen: Control = null
 var _battle_screen: Control = null
 var _deck_editor: Control = null
+var _history_screen: Control = null
 var _error_label: Label = null
 var _seed: int = 20250101
 var _audio: Node = null
@@ -74,6 +80,7 @@ func _ready() -> void:
 	_online_lobby.room_ready_toggled.connect(_on_room_ready_toggled)
 	_online_lobby.leave_room_requested.connect(_on_leave_room)
 	_account_service = AccountServiceScript.load_from_path(accounts_path)
+	_history_service = MatchHistoryServiceScript.load_from_path(history_path)
 	_login_overlay = LoginOverlayScript.new()
 	add_child(_login_overlay)
 	_login_overlay.login_succeeded.connect(_on_login_succeeded)
@@ -144,6 +151,9 @@ func _clear_screens() -> void:
 	if _deck_editor != null and is_instance_valid(_deck_editor):
 		_deck_editor.queue_free()
 		_deck_editor = null
+	if _history_screen != null and is_instance_valid(_history_screen):
+		_history_screen.queue_free()
+		_history_screen = null
 
 
 func _show_start_screen() -> void:
@@ -165,6 +175,7 @@ func _show_start_screen() -> void:
 	_start_screen.room_join_requested.connect(_on_room_join_requested)
 	_start_screen.ai_start_requested.connect(_on_ai_start_requested)
 	_start_screen.editor_requested.connect(_show_deck_editor)
+	_start_screen.history_requested.connect(_show_match_history)
 	_start_screen.switch_account_requested.connect(_on_switch_account_requested)
 	if _account_service != null and _account_service.is_logged_in():
 		_start_screen.set_account(_account_service.current_account)
@@ -191,6 +202,26 @@ func _on_switch_account_requested() -> void:
 	if _login_overlay != null:
 		_login_overlay.setup(_account_service)
 		move_child(_login_overlay, get_child_count() - 1)
+
+
+func _show_match_history() -> void:
+	_clear_screens()
+	_history_screen = MatchHistoryScreenScript.new()
+	Factory.set_anchors(_history_screen, 0, 0, 1, 1)
+	add_child(_history_screen)
+	var uname: String = _account_service.current_username() if _account_service != null else ""
+	var nick: String = _account_service.current_nickname() if _account_service != null else ""
+	_history_screen.setup(_history_service, uname, nick)
+	_history_screen.return_requested.connect(_show_start_screen)
+
+
+func _on_match_finished(summary: Dictionary) -> void:
+	if _history_service == null:
+		return
+	var entry := summary.duplicate(true)
+	entry["mode"] = _current_match_mode
+	var uname: String = _account_service.current_username() if _account_service != null else ""
+	_history_service.record_match(uname, entry)
 
 
 func _show_deck_editor() -> void:
@@ -357,11 +388,13 @@ func _on_online_match_started(payload: Dictionary) -> void:
 		_controller.detach()
 	_controller = RemoteControllerScript.new(_online_client, match_id, local_seat, initial_view)
 	_audio.setup_controller(_controller)
+	_current_match_mode = "room" if str(_pending_online.get("action", "")).begins_with("room") else "matchmaking"
 	_clear_screens()
 	_battle_screen = BattleScreenScene.instantiate()
 	Factory.set_anchors(_battle_screen, 0, 0, 1, 1)
 	add_child(_battle_screen)
 	_battle_screen.return_requested.connect(_show_start_screen)
+	_battle_screen.match_finished.connect(_on_match_finished)
 	_battle_screen.setup(_controller, _db, [], -1.0, local_seat)
 
 
@@ -407,11 +440,13 @@ func _on_start_requested(hero_id: String, deck_id: String) -> void:
 		return
 	_audio.setup_controller(_controller)
 
+	_current_match_mode = "local"
 	_clear_screens()
 	_battle_screen = BattleScreenScene.instantiate()
 	Factory.set_anchors(_battle_screen, 0, 0, 1, 1)
 	add_child(_battle_screen)
 	_battle_screen.return_requested.connect(_show_start_screen)
+	_battle_screen.match_finished.connect(_on_match_finished)
 	_battle_screen.setup(_controller, _db)
 
 
@@ -454,11 +489,13 @@ func _on_ai_start_requested(
 		return
 	_audio.setup_controller(_controller)
 
+	_current_match_mode = "ai"
 	_clear_screens()
 	_battle_screen = BattleScreenScene.instantiate()
 	Factory.set_anchors(_battle_screen, 0, 0, 1, 1)
 	add_child(_battle_screen)
 	_battle_screen.return_requested.connect(_show_start_screen)
+	_battle_screen.match_finished.connect(_on_match_finished)
 	_battle_screen.setup(_controller, _db, [1], ai_action_delay)
 
 

@@ -22,6 +22,7 @@ const CardCompendiumTests = preload("res://tests/test_card_compendium.gd")
 
 const V2DesignTests = preload("res://tests/test_v2_design.gd")
 const AccountSystemTests = preload("res://tests/test_account_system.gd")
+const MatchHistoryTests = preload("res://tests/test_match_history.gd")
 
 func _initialize() -> void:
 	print("《异学命途》无 UI 验证")
@@ -44,6 +45,7 @@ func _initialize() -> void:
 		CardCompendiumTests.new(),
 		V2DesignTests.new(),
 		AccountSystemTests.new(),
+		MatchHistoryTests.new(),
 	]
 	var exit_code := 0
 	for suite in suites:

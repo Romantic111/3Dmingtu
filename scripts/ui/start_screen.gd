@@ -7,6 +7,7 @@ signal room_create_requested(hero_id: String, deck_id: String, server_url: Strin
 signal room_join_requested(hero_id: String, deck_id: String, room_code: String, server_url: String)
 signal ai_start_requested(player_hero_id: String, player_deck_id: String, ai_hero_id: String, ai_deck_id: String)
 signal editor_requested
+signal history_requested
 signal switch_account_requested
 
 const Factory = preload("res://scripts/ui/ui_factory.gd")
@@ -299,6 +300,11 @@ func _build_menu() -> void:
 	collection.add_theme_font_size_override("font_size", P.CJK_24)
 	collection.pressed.connect(func(): editor_requested.emit())
 	menu.add_child(collection)
+	var history := Factory.menu_button("历史战绩", Vector2(0, 56))
+	history.name = "MatchHistoryButton"
+	history.add_theme_font_size_override("font_size", P.CJK_24)
+	history.pressed.connect(func(): history_requested.emit())
+	menu.add_child(history)
 
 	var account_panel := Factory.menu_panel()
 	account_panel.name = "AccountBar"
