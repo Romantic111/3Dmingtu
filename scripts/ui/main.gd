@@ -5,7 +5,13 @@ extends Control
 
 const DatabaseScript = preload("res://scripts/data/card_database.gd")
 const DeckConfigScript = preload("res://scripts/services/deck_config_service.gd")
+const AccountServiceScript = preload("res://scripts/services/account_service.gd")
 const ControllerScript = preload("res://scripts/engine/match_controller.gd")
+const OnlineClientScript = preload("res://scripts/net/online_client.gd")
+const RemoteControllerScript = preload("res://scripts/net/remote_match_controller.gd")
+const NetConfigScript = preload("res://scripts/net/network_config.gd")
+const OnlineLobbyScript = preload("res://scripts/ui/components/online_lobby_overlay.gd")
+const LoginOverlayScript = preload("res://scripts/ui/components/login_overlay.gd")
 const StartScreenScene = preload("res://scenes/start_screen.tscn")
 const BattleScreenScene = preload("res://scenes/battle_screen.tscn")
 const DeckEditorScene = preload("res://scenes/deck_editor.tscn")
@@ -20,11 +26,17 @@ const USER_DECKS_PATH := "user://user_decks.json"
 const LEGACY_USER_DECKS_PATH := "res://data/user_decks.json"
 
 var user_decks_path: String = USER_DECKS_PATH
+var accounts_path: String = AccountServiceScript.DEFAULT_PATH
 var ai_action_delay: float = -1.0
 var _db: YXCardDatabase = null
 var _deck_service: YXDeckConfigService = null
 var _user_deck_service: YXDeckConfigService = null
+var _account_service: RefCounted = null
 var _controller: YXMatchController = null
+var _online_client: Node = null
+var _online_lobby: Control = null
+var _login_overlay: Control = null
+var _pending_online: Dictionary = {}
 var _start_screen: Control = null
 var _battle_screen: Control = null
 var _deck_editor: Control = null
@@ -45,9 +57,31 @@ func _ready() -> void:
 	_load_user_decks()
 	_audio = Audio.new()
 	add_child(_audio)
+	_online_client = OnlineClientScript.new()
+	_online_client.name = "OnlineClient"
+	add_child(_online_client)
+	_online_client.matchmaking_updated.connect(_on_matchmaking_updated)
+	_online_client.matchmaking_cancelled.connect(_on_matchmaking_cancelled)
+	_online_client.room_updated.connect(_on_room_updated)
+	_online_client.room_closed.connect(_on_room_closed)
+	_online_client.match_started.connect(_on_online_match_started)
+	_online_client.error_received.connect(_on_online_error)
+	_online_client.disconnected.connect(_on_online_disconnected)
+	_online_lobby = OnlineLobbyScript.new()
+	add_child(_online_lobby)
+	_online_lobby.cancel_matchmaking_requested.connect(_on_cancel_matchmaking)
+	_online_lobby.retry_requested.connect(_on_retry_online)
+	_online_lobby.room_ready_toggled.connect(_on_room_ready_toggled)
+	_online_lobby.leave_room_requested.connect(_on_leave_room)
+	_account_service = AccountServiceScript.load_from_path(accounts_path)
+	_login_overlay = LoginOverlayScript.new()
+	add_child(_login_overlay)
+	_login_overlay.login_succeeded.connect(_on_login_succeeded)
 	if not OS.has_feature("mobile"):
 		Input.set_custom_mouse_cursor(A.texture(A.CURSOR), Input.CURSOR_ARROW, Vector2(1, 1))
 	_show_start_screen()
+	_login_overlay.setup(_account_service)
+	move_child(_login_overlay, get_child_count() - 1)
 
 
 func _exit_tree() -> void:
@@ -116,14 +150,47 @@ func _show_start_screen() -> void:
 	_clear_screens()
 	if _audio != null:
 		_audio.clear_controller()
+	if _controller != null and _controller.has_method("detach"):
+		_controller.detach()
 	_controller = null
+	if _online_lobby != null:
+		_online_lobby.close()
 	_start_screen = StartScreenScene.instantiate()
 	Factory.set_anchors(_start_screen, 0, 0, 1, 1)
 	add_child(_start_screen)
 	_start_screen.setup(_db, _deck_service, _user_deck_service)
 	_start_screen.start_requested.connect(_on_start_requested)
+	_start_screen.matchmaking_requested.connect(_on_matchmaking_requested)
+	_start_screen.room_create_requested.connect(_on_room_create_requested)
+	_start_screen.room_join_requested.connect(_on_room_join_requested)
 	_start_screen.ai_start_requested.connect(_on_ai_start_requested)
 	_start_screen.editor_requested.connect(_show_deck_editor)
+	_start_screen.switch_account_requested.connect(_on_switch_account_requested)
+	if _account_service != null and _account_service.is_logged_in():
+		_start_screen.set_account(_account_service.current_account)
+	if _online_lobby != null:
+		move_child(_online_lobby, get_child_count() - 1)
+	if _login_overlay != null:
+		move_child(_login_overlay, get_child_count() - 1)
+
+
+func _on_login_succeeded(account: Dictionary) -> void:
+	var nickname := str(account.get("nickname", "")).strip_edges()
+	if _online_client != null and not nickname.is_empty():
+		_online_client.player_name = nickname
+		NetConfigScript.save_config(_online_client.server_url, nickname)
+	if _start_screen != null and is_instance_valid(_start_screen):
+		_start_screen.set_account(account)
+
+
+func _on_switch_account_requested() -> void:
+	if _account_service != null:
+		_account_service.logout()
+	if _start_screen != null and is_instance_valid(_start_screen):
+		_start_screen.set_account({})
+	if _login_overlay != null:
+		_login_overlay.setup(_account_service)
+		move_child(_login_overlay, get_child_count() - 1)
 
 
 func _show_deck_editor() -> void:
@@ -147,6 +214,165 @@ func _on_deck_editor_closed() -> void:
 		_start_screen.show()
 	else:
 		_show_start_screen()
+
+
+func _on_matchmaking_requested(hero_id: String, deck_id: String, server_url: String) -> void:
+	var cards := _read_deck_cards(deck_id)
+	if cards.is_empty():
+		_show_error("所选卡组无法读取")
+		return
+	_pending_online = {
+		"action": "matchmaking",
+		"hero_id": hero_id,
+		"deck_id": deck_id,
+		"cards": cards,
+		"server_url": server_url,
+	}
+	var hero := _db.get_hero(hero_id)
+	var hero_name := hero.name if hero != null else hero_id
+	_online_lobby.show_matchmaking(hero_name, _deck_display_name(deck_id), server_url)
+	_online_client.server_url = server_url
+	_online_client.join_matchmaking(hero_id, deck_id, cards)
+
+
+func _on_room_create_requested(hero_id: String, deck_id: String, server_url: String) -> void:
+	var cards := _read_deck_cards(deck_id)
+	if cards.is_empty():
+		_show_error("所选卡组无法读取")
+		return
+	_pending_online = {
+		"action": "room_create",
+		"hero_id": hero_id,
+		"deck_id": deck_id,
+		"cards": cards,
+		"server_url": server_url,
+	}
+	var hero := _db.get_hero(hero_id)
+	var hero_name := hero.name if hero != null else hero_id
+	_online_lobby.show_room_connecting("正在连接服务器并创建房间...", hero_name, _deck_display_name(deck_id), server_url)
+	_online_client.server_url = server_url
+	_online_client.create_room(hero_id, deck_id, cards)
+
+
+func _on_room_join_requested(hero_id: String, deck_id: String, room_code: String, server_url: String) -> void:
+	var cards := _read_deck_cards(deck_id)
+	if cards.is_empty():
+		_show_error("所选卡组无法读取")
+		return
+	_pending_online = {
+		"action": "room_join",
+		"hero_id": hero_id,
+		"deck_id": deck_id,
+		"room_code": room_code,
+		"cards": cards,
+		"server_url": server_url,
+	}
+	var hero := _db.get_hero(hero_id)
+	var hero_name := hero.name if hero != null else hero_id
+	_online_lobby.show_room_connecting("正在加入房间 %s ..." % room_code, hero_name, _deck_display_name(deck_id), server_url)
+	_online_client.server_url = server_url
+	_online_client.join_room(room_code, hero_id, deck_id, cards)
+
+
+func _on_cancel_matchmaking() -> void:
+	_online_client.cancel_matchmaking()
+	_online_client.disconnect_from_server("取消匹配")
+
+
+func _on_leave_room() -> void:
+	if _online_lobby != null and not _online_lobby.room_code.is_empty():
+		_online_client.leave_room(_online_lobby.room_code)
+	_online_client.disconnect_from_server("离开房间")
+
+
+func _on_room_ready_toggled(ready: bool) -> void:
+	if _online_lobby == null or _online_lobby.room_code.is_empty():
+		return
+	_online_client.set_room_ready(
+		_online_lobby.room_code,
+		ready,
+		str(_pending_online.get("hero_id", "")),
+		str(_pending_online.get("deck_id", "")),
+		_pending_online.get("cards", [])
+	)
+
+
+func _on_retry_online() -> void:
+	var action := str(_pending_online.get("action", ""))
+	var hero_id := str(_pending_online.get("hero_id", ""))
+	var deck_id := str(_pending_online.get("deck_id", ""))
+	var server_url := str(_pending_online.get("server_url", ""))
+	if action == "matchmaking":
+		_on_matchmaking_requested(hero_id, deck_id, server_url)
+	elif action == "room_create":
+		_on_room_create_requested(hero_id, deck_id, server_url)
+	elif action == "room_join":
+		_on_room_join_requested(hero_id, deck_id, str(_pending_online.get("room_code", "")), server_url)
+
+
+func _on_matchmaking_updated(payload: Dictionary) -> void:
+	if _online_lobby != null:
+		_online_lobby.update_matchmaking(payload)
+
+
+func _on_matchmaking_cancelled() -> void:
+	if _online_lobby != null:
+		_online_lobby.close()
+
+
+func _on_room_updated(payload: Dictionary) -> void:
+	if _online_lobby != null:
+		_online_lobby.update_room(payload)
+
+
+func _on_room_closed(reason: String) -> void:
+	if _online_lobby != null:
+		_online_lobby.show_error(reason)
+
+
+func _on_online_error(message: String) -> void:
+	if _online_lobby != null and _online_lobby.visible:
+		_online_lobby.show_error(message)
+	elif _battle_screen != null and is_instance_valid(_battle_screen):
+		_battle_screen._set_feedback(message, true)
+
+
+func _on_online_disconnected(reason: String) -> void:
+	if _online_lobby != null and _online_lobby.visible:
+		_online_lobby.show_error("与服务器断开连接：" + reason)
+	elif _battle_screen != null and is_instance_valid(_battle_screen):
+		_battle_screen._set_feedback("与服务器断开连接：" + reason, true)
+
+
+func _on_online_match_started(payload: Dictionary) -> void:
+	var match_id := str(payload.get("match_id", ""))
+	var local_seat := int(payload.get("local_seat", 0))
+	var initial_view: Variant = payload.get("view", {})
+	if not initial_view is Dictionary or initial_view.is_empty():
+		_on_online_error("服务器未返回有效对局视图")
+		return
+	if _online_lobby != null:
+		_online_lobby.close()
+	if _controller != null and _controller.has_method("detach"):
+		_controller.detach()
+	_controller = RemoteControllerScript.new(_online_client, match_id, local_seat, initial_view)
+	_audio.setup_controller(_controller)
+	_clear_screens()
+	_battle_screen = BattleScreenScene.instantiate()
+	Factory.set_anchors(_battle_screen, 0, 0, 1, 1)
+	add_child(_battle_screen)
+	_battle_screen.return_requested.connect(_show_start_screen)
+	_battle_screen.setup(_controller, _db, [], -1.0, local_seat)
+
+
+func _deck_display_name(deck_id: String) -> String:
+	var raw_id := deck_id.trim_prefix("user:")
+	var service: YXDeckConfigService = _user_deck_service if deck_id.begins_with("user:") else _deck_service
+	if service != null:
+		for item in service.list_decks():
+			if str(item.get("id", "")) == raw_id:
+				return str(item.get("name", deck_id))
+	return deck_id
 
 
 func _on_start_requested(hero_id: String, deck_id: String) -> void:

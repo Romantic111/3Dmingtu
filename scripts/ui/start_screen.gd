@@ -2,13 +2,18 @@ extends Control
 ## 主菜单、模式选择和对战配置。
 
 signal start_requested(hero_id: String, deck_id: String)
+signal matchmaking_requested(hero_id: String, deck_id: String, server_url: String)
+signal room_create_requested(hero_id: String, deck_id: String, server_url: String)
+signal room_join_requested(hero_id: String, deck_id: String, room_code: String, server_url: String)
 signal ai_start_requested(player_hero_id: String, player_deck_id: String, ai_hero_id: String, ai_deck_id: String)
 signal editor_requested
+signal switch_account_requested
 
 const Factory = preload("res://scripts/ui/ui_factory.gd")
 const A = preload("res://scripts/ui/asset_registry.gd")
 const P := preload("res://scripts/ui/px_theme.gd")
 const LogLocalization = preload("res://scripts/ui/log_localization.gd")
+const NetConfig = preload("res://scripts/net/network_config.gd")
 
 var _db: YXCardDatabase = null
 var _deck_service: YXDeckConfigService = null
@@ -18,11 +23,16 @@ var _selected_deck: String = ""
 var _hero_buttons: Dictionary = {}
 var _deck_buttons: Dictionary = {}
 var _confirm: Button = null
-var _mode: String = "hotseat"
+var _mode: String = "matchmaking"
 var _mode_buttons: Dictionary = {}
 var _ai_panel: VBoxContainer = null
 var _ai_hero_select: OptionButton = null
 var _ai_deck_select: OptionButton = null
+var _online_panel: VBoxContainer = null
+var _server_url_input: LineEdit = null
+var _room_join_row: HBoxContainer = null
+var _room_code_input: LineEdit = null
+var _join_room_button: Button = null
 var _deck_scroll: ScrollContainer = null
 var _landing: Control
 var _modes: Control
@@ -30,6 +40,7 @@ var _setup_layer: Control
 var _setup_title: Label
 var _setup_hint: Label
 var _deck_hint: Label
+var _account_label: Label = null
 var _title_glow: Tween
 
 
@@ -47,6 +58,13 @@ func update_user_decks(service: YXDeckConfigService) -> void:
 		_selected_deck = ""
 	_rebuild_ai_decks()
 	_update_highlights()
+
+
+func set_account(account: Dictionary) -> void:
+	if _account_label == null:
+		return
+	var nickname := str(account.get("nickname", "")).strip_edges()
+	_account_label.text = ("玩家：%s" % nickname) if not nickname.is_empty() else "未登录"
 
 
 func _rebuild() -> void:
@@ -172,6 +190,58 @@ func _rebuild() -> void:
 	_ai_deck_select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ai_deck_row.add_child(_ai_deck_select)
 	_rebuild_ai_decks()
+
+	_online_panel = VBoxContainer.new()
+	_online_panel.name = "OnlineConfigPanel"
+	Factory.set_anchors(_online_panel, 0.05, 0.145, 0.95, 0.33)
+	_online_panel.add_theme_constant_override("separation", 8)
+	_online_panel.visible = false
+	deck_panel.add_child(_online_panel)
+
+	var net_cfg := NetConfig.load_config()
+	var server_row := HBoxContainer.new()
+	server_row.add_theme_constant_override("separation", 8)
+	_online_panel.add_child(server_row)
+	var server_label := Factory.cjk_label("服务器", P.CJK_12, P.C_MENU_GOLD)
+	server_label.custom_minimum_size = Vector2(68, 32)
+	server_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	server_row.add_child(server_label)
+	_server_url_input = LineEdit.new()
+	_server_url_input.name = "ServerUrlInput"
+	_server_url_input.text = str(net_cfg.get("server_url", NetConfig.DEFAULT_SERVER_URL))
+	_server_url_input.placeholder_text = NetConfig.DEFAULT_SERVER_URL
+	_server_url_input.custom_minimum_size = Vector2(200, 32)
+	_server_url_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_server_url_input.add_theme_font_override("font", load(P.FONT_CJK))
+	_server_url_input.add_theme_font_size_override("font_size", P.CJK_12)
+	_server_url_input.add_theme_color_override("font_color", P.C_BONE)
+	server_row.add_child(_server_url_input)
+
+	_room_join_row = HBoxContainer.new()
+	_room_join_row.name = "RoomJoinRow"
+	_room_join_row.add_theme_constant_override("separation", 8)
+	_room_join_row.visible = false
+	_online_panel.add_child(_room_join_row)
+	var room_label := Factory.cjk_label("房间号", P.CJK_12, P.C_MENU_GOLD)
+	room_label.custom_minimum_size = Vector2(68, 32)
+	room_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_room_join_row.add_child(room_label)
+	_room_code_input = LineEdit.new()
+	_room_code_input.name = "RoomCodeInput"
+	_room_code_input.placeholder_text = "输入好友房间号"
+	_room_code_input.custom_minimum_size = Vector2(130, 32)
+	_room_code_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_room_code_input.add_theme_font_override("font", load(P.FONT_CJK))
+	_room_code_input.add_theme_font_size_override("font_size", P.CJK_12)
+	_room_code_input.add_theme_color_override("font_color", P.C_BONE)
+	_room_code_input.text_changed.connect(func(_t: String): _update_highlights())
+	_room_join_row.add_child(_room_code_input)
+	_join_room_button = Factory.menu_button("加入房间", Vector2(100, 32))
+	_join_room_button.name = "JoinRoomButton"
+	_join_room_button.disabled = true
+	_join_room_button.pressed.connect(_on_join_room)
+	_room_join_row.add_child(_join_room_button)
+
 	var deck_scroll := ScrollContainer.new()
 	deck_scroll.name = "DeckScroll"
 	Factory.set_anchors(deck_scroll, 0.05, 0.20, 0.95, 0.94)
@@ -230,32 +300,59 @@ func _build_menu() -> void:
 	collection.pressed.connect(func(): editor_requested.emit())
 	menu.add_child(collection)
 
+	var account_panel := Factory.menu_panel()
+	account_panel.name = "AccountBar"
+	Factory.set_anchors(account_panel, 0.66, 0.04, 0.96, 0.115)
+	_landing.add_child(account_panel)
+	var account_row := HBoxContainer.new()
+	account_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	account_row.offset_left = 14
+	account_row.offset_right = -10
+	account_row.add_theme_constant_override("separation", 10)
+	account_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	account_panel.add_child(account_row)
+	_account_label = Factory.cjk_label("未登录", P.CJK_12, P.C_MENU_GOLD)
+	_account_label.name = "AccountNicknameLabel"
+	_account_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	account_row.add_child(_account_label)
+	var switch_btn := Factory.menu_button("切换账号", Vector2(104, 34))
+	switch_btn.name = "SwitchAccountButton"
+	switch_btn.pressed.connect(func(): switch_account_requested.emit())
+	account_row.add_child(switch_btn)
+
 	_modes = _page("ModeSelection")
 	var panel := Factory.menu_panel()
 	_modes.add_child(panel)
-	Factory.set_anchors(panel, 0.21, 0.24, 0.79, 0.76)
+	Factory.set_anchors(panel, 0.12, 0.24, 0.88, 0.76)
 	var choices := VBoxContainer.new()
 	choices.add_theme_constant_override("separation", 16)
 	panel.add_child(choices)
-	Factory.set_anchors(choices, 0.07, 0.10, 0.93, 0.94)
+	Factory.set_anchors(choices, 0.05, 0.10, 0.95, 0.94)
 	choices.add_child(Factory.display_label("选择模式", P.CJK_36, P.C_BONE))
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", 16)
 	choices.add_child(row)
 	_mode_buttons.clear()
-	for mode in ["ai", "hotseat"]:
-		var mode_id := str(mode)
+	var mode_specs := [
+		{"id": "ai", "title": "人机对战", "node": "AiModeButton", "desc": "挑战电脑对手"},
+		{"id": "matchmaking", "title": "匹配对战", "node": "MatchmakingModeButton", "desc": "在线匹配真实对手"},
+		{"id": "room", "title": "开房间", "node": "RoomModeButton", "desc": "创建或加入好友房间"},
+	]
+	for spec in mode_specs:
+		var mode_id: String = spec["id"]
 		var tile := VBoxContainer.new()
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile.add_theme_constant_override("separation", 8)
 		row.add_child(tile)
-		var button := Factory.menu_button("人机对战" if mode_id == "ai" else "本地双人", Vector2(0, 80))
-		button.name = "AiModeButton" if mode_id == "ai" else "HotseatModeButton"
+		var button := Factory.menu_button(str(spec["title"]), Vector2(0, 80))
+		button.name = str(spec["node"])
 		button.add_theme_font_size_override("font_size", P.CJK_24)
 		button.pressed.connect(func(): _set_mode(mode_id))
 		tile.add_child(button)
-		tile.add_child(Factory.cjk_label("挑战电脑对手" if mode_id == "ai" else "同一设备轮流对战", P.CJK_24, P.C_MENU_SUBTLE))
+		var desc_label := Factory.cjk_label(str(spec["desc"]), P.CJK_12, P.C_MENU_SUBTLE)
+		desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tile.add_child(desc_label)
 		_mode_buttons[mode_id] = button
 	var back := Factory.menu_button("返回主菜单", Vector2(168, 44))
 	back.name = "ModeBackButton"
@@ -378,8 +475,19 @@ func _selected_ai_deck_id() -> String:
 
 func _set_mode(mode: String) -> void:
 	_mode = mode
-	_setup_title.text = "人机对战" if mode == "ai" else "本地双人"
-	_setup_hint.text = "选择英雄与卡组，可指定电脑对手。" if mode == "ai" else "选择玩家一的英雄与卡组，玩家二使用配套预组。"
+	match mode:
+		"ai":
+			_setup_title.text = "人机对战"
+			_setup_hint.text = "选择英雄与卡组，可指定电脑对手。"
+			_confirm.text = "开始对战"
+		"room":
+			_setup_title.text = "开房间"
+			_setup_hint.text = "选择英雄与卡组后创建房间，或输入好友房间号加入。"
+			_confirm.text = "创建房间"
+		_:
+			_setup_title.text = "匹配对战"
+			_setup_hint.text = "选择英雄与卡组，连接服务器匹配真实对手。"
+			_confirm.text = "开始匹配"
 	_show_page(_setup_layer)
 	_apply_mode_visibility()
 	_update_highlights()
@@ -388,8 +496,17 @@ func _set_mode(mode: String) -> void:
 func _apply_mode_visibility() -> void:
 	if _ai_panel != null:
 		_ai_panel.visible = _mode == "ai"
+	if _online_panel != null:
+		_online_panel.visible = _mode in ["matchmaking", "room"]
+	if _room_join_row != null:
+		_room_join_row.visible = _mode == "room"
 	if _deck_scroll != null:
-		_deck_scroll.anchor_top = 0.35 if _mode == "ai" else 0.18
+		if _mode == "ai" or _mode == "room":
+			_deck_scroll.anchor_top = 0.35
+		elif _mode == "matchmaking":
+			_deck_scroll.anchor_top = 0.25
+		else:
+			_deck_scroll.anchor_top = 0.18
 
 
 func _choose_deck(deck_id: String) -> void:
@@ -406,12 +523,24 @@ func _update_highlights() -> void:
 		_set_selected(_deck_buttons[deck_id], deck_id == _selected_deck)
 	for mode_id in _mode_buttons:
 		_set_selected(_mode_buttons[mode_id], mode_id == _mode)
+	var ready := not _selected_hero.is_empty() and not _selected_deck.is_empty()
 	if _confirm != null and is_instance_valid(_confirm):
-		_confirm.disabled = _selected_hero.is_empty() or _selected_deck.is_empty()
+		_confirm.disabled = not ready
+	if _join_room_button != null and is_instance_valid(_join_room_button):
+		var has_code := _room_code_input != null and not _room_code_input.text.strip_edges().is_empty()
+		_join_room_button.disabled = not (ready and has_code)
 
 
 func _set_selected(button: Button, selected: bool) -> void:
 	Factory.set_menu_selected(button, selected)
+
+
+func _current_server_url() -> String:
+	var url := _server_url_input.text.strip_edges() if _server_url_input != null else ""
+	if url.is_empty():
+		url = NetConfig.DEFAULT_SERVER_URL
+	NetConfig.save_config(url)
+	return url
 
 
 func _on_confirm() -> void:
@@ -422,7 +551,19 @@ func _on_confirm() -> void:
 			_selected_hero, _selected_deck, _selected_ai_hero_id(), _selected_ai_deck_id()
 		)
 		return
-	start_requested.emit(_selected_hero, _selected_deck)
+	if _mode == "room":
+		room_create_requested.emit(_selected_hero, _selected_deck, _current_server_url())
+		return
+	matchmaking_requested.emit(_selected_hero, _selected_deck, _current_server_url())
+
+
+func _on_join_room() -> void:
+	if _selected_hero.is_empty() or _selected_deck.is_empty() or _room_code_input == null:
+		return
+	var code := _room_code_input.text.strip_edges().to_upper()
+	if code.is_empty():
+		return
+	room_join_requested.emit(_selected_hero, _selected_deck, code, _current_server_url())
 
 
 func _find_child_by_name(node: Node, child_name: String) -> Node:

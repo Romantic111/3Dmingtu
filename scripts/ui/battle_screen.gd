@@ -21,6 +21,7 @@ const HardCutFx = preload("res://scripts/ui/hard_cut_fx.gd")
 const LogLocalization = preload("res://scripts/ui/log_localization.gd")
 const DatabaseScript = preload("res://scripts/data/card_database.gd")
 const HandAreaView = preload("res://scripts/ui/components/hand_area.gd")
+const CardTooltipView = preload("res://scripts/ui/components/card_tooltip.gd")
 const DetailOverlayView = preload("res://scripts/ui/components/detail_overlay.gd")
 const AttackStatus = preload("res://scripts/ui/attack_status.gd")
 const ScreenImpact = preload("res://scripts/ui/screen_impact.gd")
@@ -39,6 +40,7 @@ const SPELL_DROP_ZONE := Rect2(0.04, 0.20, 0.76, 0.37)
 
 var _controller: YXMatchController = null
 var _database: YXCardDatabase = null
+var _local_seat: int = -1
 var _view: Dictionary = {}
 var _selected_hand_instance: int = -1   # 选中的手牌（待召唤/施法）
 var _selected_attacker_instance: int = -1  # 选中的攻击者
@@ -69,6 +71,7 @@ var _pending_box: VBoxContainer = null
 var _fx: Node = null
 var _pending_shade: ColorRect = null
 var _detail_overlay: Control = null
+var _hand_tooltip: PanelContainer = null
 var _camera: Camera2D = null
 var _impact: Node = null
 var _mana_box: Control = null
@@ -89,9 +92,11 @@ func setup(
 	controller: YXMatchController,
 	database: YXCardDatabase = null,
 	ai_slots: Array = [],
-	ai_delay: float = -1.0
+	ai_delay: float = -1.0,
+	local_seat: int = -1
 ) -> void:
 	_controller = controller
+	_local_seat = local_seat
 	if database == null:
 		database = DatabaseScript.load_from_path("res://data/card_library_v0.1.2.json")
 	_database = database
@@ -182,6 +187,8 @@ func _build_layout() -> void:
 	_hand_box.card_drag_ended.connect(_on_hand_drag_ended)
 	_hand_box.card_detail_requested.connect(_on_hand_detail_requested)
 	_hand_box.card_detail_released.connect(_on_hand_detail_released)
+	_hand_box.card_hover_started.connect(_on_hand_hover_started)
+	_hand_box.card_hover_ended.connect(_on_hand_hover_ended)
 	_hand_box.card_landed.connect(func(_iid: int): _impact.shake())
 	_hand_box.played_card_landed.connect(_on_played_card_landed)
 	var feedback := Factory.menu_panel()
@@ -290,6 +297,8 @@ func _build_layout() -> void:
 	Factory.set_anchors(_detail_overlay, 0, 0, 1, 1)
 	add_child(_detail_overlay)
 	_detail_overlay.closed.connect(func(): _hand_box.clear_detail_suspension())
+	_hand_tooltip = CardTooltipView.new()
+	add_child(_hand_tooltip)
 
 
 func _enemy_hero() -> void:
@@ -414,9 +423,15 @@ func _on_engine_event(event: String, payload: Dictionary) -> void:
 		_refresh(_controller.get_view(int(payload.get("next_player", 0))))
 	elif event == "discover_offered" or event == "choice_offered":
 		_refresh(_controller.get_active_view())
+	elif event == "command_rejected":
+		_set_feedback(str(payload.get("reason", "操作被服务器拒绝")), true)
 	# 交接确认事件由主控制器切换视图，这里也刷新一次。
 	elif event == "handoff_acknowledged":
 		_refresh(_controller.get_active_view())
+
+
+func _bottom_seat(active: int) -> int:
+	return _local_seat if _local_seat >= 0 else active
 
 
 func _refresh(view: Dictionary, clear_selection: bool = true) -> void:
@@ -427,21 +442,24 @@ func _refresh(view: Dictionary, clear_selection: bool = true) -> void:
 	_rebuild_attacked_instances()
 
 	var active := int(view.get("active_index", 0))
+	var bottom := _bottom_seat(active)
 	var players: Array = view.get("players", [])
 	var handoff := bool(view.get("handoff_pending", false))
 	var over := bool(view.get("game_over", false))
+	var remote_waiting := _local_seat >= 0 and active != _local_seat
 
 	# 状态栏
 	var phase := str(view.get("phase", ""))
-	_status_label.text = "回合 %d · %s · 当前玩家 %d%s" % [
-		int(view.get("turn_number", 0)), LogLocalization.phase_name(phase), active + 1, "（对局结束）" if over else ""]
+	var turn_owner_text := ("你的回合" if active == _local_seat else "对手回合") if _local_seat >= 0 else ("当前玩家 %d" % (active + 1))
+	_status_label.text = "回合 %d · %s · %s%s" % [
+		int(view.get("turn_number", 0)), LogLocalization.phase_name(phase), turn_owner_text, "（对局结束）" if over else ""]
 
-	# 下方始终是当前行动玩家，上方始终是对手。
-	_render_hero(0, active, players, active)
-	_render_hero(1, 1 - active, players, active)
+	# 联机模式下方固定为己方座位；本地模式下方为当前行动玩家。
+	_render_hero(0, bottom, players, active)
+	_render_hero(1, 1 - bottom, players, active)
 
 	for side in 2:
-		var player_index := active if side == 0 else 1 - active
+		var player_index := bottom if side == 0 else 1 - bottom
 		for slot in YXPlayerState.BATTLEFIELD_SLOTS:
 			var cell: Panel = _board_nodes.get("p%d_s%d" % [side, slot])
 			if cell == null:
@@ -463,23 +481,25 @@ func _refresh(view: Dictionary, clear_selection: bool = true) -> void:
 			cell.render_slot(
 				minion, attacker, legal, summon,
 				AttackStatus.minion_state(minion, _attacked_instances.has(int(minion.get("instance_id", -1)))) if minion is Dictionary else {},
-				side == 0 and minion is Dictionary,
+				side == 0 and minion is Dictionary and not remote_waiting,
 				summon and slot == _pending_play_slot
 			)
 
-	_render_hand(players, active, handoff, over)
+	_render_hand(players, bottom, handoff, over)
 	for cell in _board_nodes.values():
 		var card := cell.get_child(0) as Control if cell.get_child_count() > 0 else null
 		if card != null and _hand_box.is_flying(int(card.get_meta("instance_id", -1))):
 			card.hide()
-	_render_counts(players, active)
-	_render_mana(players, active)
+	_render_counts(players, bottom)
+	_render_mana(players, bottom)
 	_render_log()
-	_render_pending(view, active, handoff)
+	_render_pending(view, bottom, handoff)
 	_render_overlay(view, handoff, over)
-	var waiting := handoff or over or _ai_slots.has(active) or bool(view.get("pending_interaction", {}).get("active", false))
+	var waiting := handoff or over or remote_waiting or _ai_slots.has(active) or bool(view.get("pending_interaction", {}).get("active", false))
+	if _hand_tooltip != null and (waiting or (_hand_tooltip.visible_instance_id() >= 0 and _find_hand_card(_hand_tooltip.visible_instance_id()).is_empty())):
+		_hand_tooltip.hide_tooltip()
 	for side in 2:
-		var player: Dictionary = players[active if side == 0 else 1 - active]
+		var player: Dictionary = players[bottom if side == 0 else 1 - bottom]
 		var skill: Dictionary = player.get("hero_skill", {})
 		var cost: Variant = player.get("hero_power_cost", 0)
 		var required_coins := 1 if str(cost) == "X" else int(cost)
@@ -492,7 +512,7 @@ func _refresh(view: Dictionary, clear_selection: bool = true) -> void:
 	_end_button.disabled = waiting or _star_prayer_selecting
 	_cancel_button.disabled = waiting or not _has_selection()
 	if _feedback_label.text.is_empty():
-		_set_feedback("对手行动中" if _ai_slots.has(active) else "点击或拖动手牌出牌 · 右键查看详情")
+		_set_feedback("对手行动中" if (_ai_slots.has(active) or remote_waiting) else "点击或拖动手牌出牌 · 右键查看详情")
 	call_deferred("_maybe_run_ai")
 
 
@@ -617,6 +637,8 @@ func _maybe_run_ai() -> void:
 func _run_ai_turn(ai_slot: int) -> void:
 	_clear_interaction()
 	_detail_overlay.close()
+	if _hand_tooltip != null:
+		_hand_tooltip.hide_tooltip()
 	_ai_turn_action_count = 0
 	_refresh(_controller.get_view(ai_slot))
 	await _ai_wait()
@@ -648,12 +670,6 @@ func _run_ai_turn(ai_slot: int) -> void:
 			if not _ai_slots.has(choice_owner):
 				break
 			command = {"type": "choice_pick", "player": choice_owner, "index": 0}
-		elif pending.get("kind") == "mulligan":
-			var selected: Array = []
-			for card in pending.get("cards", []):
-				if int(card["cost"]) >= 5:
-					selected.append(card["instance_id"])
-			command = {"type": "mulligan", "player": ai_slot, "instance_ids": selected}
 		else:
 			command = strategy.next_command(view)
 		if command.is_empty():
@@ -849,6 +865,8 @@ func _on_hand_click(iid: int) -> void:
 
 
 func _on_hand_drag_started(iid: int) -> void:
+	if _hand_tooltip != null:
+		_hand_tooltip.hide_tooltip()
 	_clear_interaction()
 	_selected_hand_instance = iid
 	_set_feedback("拖到战场或合法目标，松手打出")
@@ -945,8 +963,8 @@ func _own_slot_at(point: Vector2) -> int:
 
 
 func _slot_minion(side: int, slot: int) -> Dictionary:
-	var active := int(_view.get("active_index", 0))
-	var player_index := active if side == 0 else 1 - active
+	var bottom := _bottom_seat(int(_view.get("active_index", 0)))
+	var player_index := bottom if side == 0 else 1 - bottom
 	var board: Array = _view.get("players", [])[player_index].get("battlefield", [])
 	var minion: Variant = board[slot] if slot < board.size() else null
 	return minion.duplicate(true) if minion is Dictionary else {}
@@ -977,14 +995,37 @@ func _legal_target_at(point: Vector2) -> Dictionary:
 
 
 func _find_hand_card(iid: int) -> Dictionary:
-	var active := int(_view.get("active_index", 0))
-	for card in _view["players"][active].get("hand_cards", []):
+	var seat := _bottom_seat(int(_view.get("active_index", 0)))
+	for card in _view["players"][seat].get("hand_cards", []):
 		if card is Dictionary and int(card.get("instance_id", -1)) == iid:
 			return card
 	return {}
 
 
+func _on_hand_hover_started(iid: int, card_rect: Rect2) -> void:
+	if _hand_tooltip == null or _detail_overlay.visible:
+		return
+	var active := int(_view.get("active_index", 0))
+	if bool(_view.get("handoff_pending", false)) or bool(_view.get("game_over", false)) \
+	or _ai_slots.has(active) or bool(_view.get("pending_interaction", {}).get("active", false)):
+		_hand_tooltip.hide_tooltip()
+		return
+	var card := _find_hand_card(iid)
+	if card.is_empty():
+		_hand_tooltip.hide_tooltip()
+		return
+	var def := _database.get_card(str(card.get("card_id", "")))
+	_hand_tooltip.show_card(card, def, card_rect, get_viewport_rect().size)
+
+
+func _on_hand_hover_ended(iid: int) -> void:
+	if _hand_tooltip != null and (_hand_tooltip.visible_instance_id() == iid or iid < 0):
+		_hand_tooltip.hide_tooltip()
+
+
 func _on_hand_detail_requested(iid: int, _pointer_position: Vector2, persistent: bool) -> void:
+	if _hand_tooltip != null:
+		_hand_tooltip.hide_tooltip()
 	var card := _find_hand_card(iid)
 	if card.is_empty():
 		return
@@ -1282,8 +1323,8 @@ func _on_end_turn() -> void:
 
 
 func _on_surrender() -> void:
-	var active := int(_view.get("active_index", 0))
-	_controller.issue_command({"type": "surrender", "player": active})
+	var seat := _bottom_seat(int(_view.get("active_index", 0)))
+	_controller.issue_command({"type": "surrender", "player": seat})
 
 
 func _on_acknowledge_handoff() -> void:

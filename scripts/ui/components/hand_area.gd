@@ -7,6 +7,8 @@ signal card_drag_moved(instance_id: int, pointer_position: Vector2, aiming: bool
 signal card_drag_ended(instance_id: int, pointer_position: Vector2, aiming: bool)
 signal card_detail_requested(instance_id: int, pointer_position: Vector2, persistent: bool)
 signal card_detail_released(instance_id: int)
+signal card_hover_started(instance_id: int, card_rect: Rect2)
+signal card_hover_ended(instance_id: int)
 signal card_landed(instance_id: int)
 signal played_card_landed(instance_id: int)
 
@@ -92,7 +94,10 @@ func render_cards(hand: Array, selected_instance: int, handoff: bool, over: bool
 	_empty_label.text = "（手牌不可见）" if handoff else "（无手牌）"
 	if _order.is_empty():
 		_reset_pointer()
-		_hovered_instance = -1
+		if _hovered_instance >= 0:
+			var prev := _hovered_instance
+			_hovered_instance = -1
+			card_hover_ended.emit(prev)
 	if size.x < 10.0:
 		call_deferred("_layout_cards", false)
 		return
@@ -104,6 +109,7 @@ func _remove_card(iid: int) -> void:
 		_reset_pointer()
 	if _hovered_instance == iid:
 		_hovered_instance = -1
+		card_hover_ended.emit(iid)
 	if _tweens.has(iid):
 		var tween: Tween = _tweens[iid]
 		if tween != null and tween.is_valid():
@@ -299,12 +305,26 @@ func _on_card_hover(iid: int) -> void:
 		return
 	_hovered_instance = iid
 	_layout_cards(true)
+	card_hover_started.emit(iid, _card_hover_rect(iid))
 
 
 func _on_card_hover_exited(iid: int) -> void:
 	if _hovered_instance == iid and not _dragging:
 		_hovered_instance = -1
 		_layout_cards(true)
+		card_hover_ended.emit(iid)
+
+
+func _card_hover_rect(iid: int) -> Rect2:
+	var card: Button = _cards.get(iid)
+	if card == null:
+		return Rect2()
+	var target: Dictionary = _targets.get(iid, {})
+	if target.has("position"):
+		var local_pos: Vector2 = target["position"]
+		var global_pos := get_global_transform_with_canvas() * local_pos
+		return Rect2(global_pos, card.size)
+	return card.get_global_rect()
 
 
 func _on_card_gui_input(iid: int, event: InputEvent) -> void:
@@ -383,7 +403,10 @@ func _begin_drag() -> void:
 	_dragging = true
 	_detail_held = false
 	_suppress_click = true
-	_hovered_instance = -1
+	if _hovered_instance >= 0:
+		var prev := _hovered_instance
+		_hovered_instance = -1
+		card_hover_ended.emit(prev)
 	_sweep_remaining = 0.0
 	var card: Button = _cards[_pointer_instance]
 	var tween: Tween = _tweens.get(_pointer_instance)

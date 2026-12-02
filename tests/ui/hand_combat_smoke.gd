@@ -69,6 +69,9 @@ func _test_hand_chain(battle, controller) -> void:
 	await create_timer(T.HOVER_TWEEN_SECONDS + 0.04).timeout
 	_check(hand._hovered_instance == iid and card.z_index == 100, "悬停手牌置顶")
 	_check(card.scale.x >= T.HOVER_SCALE - 0.02 and card.position.y < original_target.y, "0.12秒内抬起并放大1.15倍")
+	var tooltip = battle._hand_tooltip
+	_check(tooltip != null and tooltip.visible and tooltip.visible_instance_id() == iid, "悬停手牌显示效果提示框")
+	_check(tooltip != null and not tooltip._effect_label.text.strip_edges().is_empty(), "手牌效果提示框包含卡牌效果文本")
 	if neighbor_id != iid:
 		var neighbor_after: Vector2 = hand._targets[neighbor_id]["position"]
 		_check(not is_equal_approx(neighbor_before.x, neighbor_after.x), "相邻手牌向两侧让位")
@@ -78,6 +81,7 @@ func _test_hand_chain(battle, controller) -> void:
 	hand.pointer_move(slot_center)
 	await create_timer(0.05).timeout
 	hand._process(0.0)
+	_check(tooltip != null and not tooltip.visible, "开始拖拽手牌时自动隐藏效果提示框")
 	_check(hand.is_dragging() and hand.is_aiming(), "拖出手牌阈值后进入瞄准态")
 	_check(absf(card.rotation_degrees) <= T.DRAG_MAX_TILT_DEGREES, "速度倾斜不超过22度")
 	_check(card._aim.visible and card._sweep.material != null, "瞄准描边与斜向扫光已启用")

@@ -58,9 +58,10 @@ const TURN_TIME_LIMIT_SECONDS := 75
 var _timeout_streak := [0, 0]
 
 
-func _init(database: YXCardDatabase) -> void:
-	assert(database != null and database.valid, "MatchController 需要校验通过的数据层")
-	db = database
+func _init(database: YXCardDatabase = null) -> void:
+	if database != null:
+		assert(database.valid, "MatchController 需要校验通过的数据层")
+		db = database
 
 
 # ---------------------------------------------------------------------------

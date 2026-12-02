@@ -1,0 +1,44 @@
+class_name YXNetworkConfig
+extends RefCounted
+## 联机网络配置：保存/读取服务器 WebSocket 地址与玩家昵称。
+
+const CONFIG_PATH := "user://network_config.json"
+const DEFAULT_SERVER_URL := "ws://127.0.0.1:8765/ws"
+const PROTOCOL_VERSION := "1.0"
+const HEARTBEAT_INTERVAL_SECONDS := 15.0
+const CONNECT_TIMEOUT_SECONDS := 6.0
+
+
+static func load_config() -> Dictionary:
+	var fallback := {
+		"server_url": DEFAULT_SERVER_URL,
+		"player_name": "旅人",
+	}
+	if not FileAccess.file_exists(CONFIG_PATH):
+		return fallback
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG_PATH))
+	if not parsed is Dictionary:
+		return fallback
+	var url := str(parsed.get("server_url", DEFAULT_SERVER_URL)).strip_edges()
+	var name_text := str(parsed.get("player_name", "旅人")).strip_edges()
+	return {
+		"server_url": url if not url.is_empty() else DEFAULT_SERVER_URL,
+		"player_name": name_text if not name_text.is_empty() else "旅人",
+	}
+
+
+static func save_config(server_url: String, player_name: String = "旅人") -> void:
+	var clean_url := server_url.strip_edges()
+	if clean_url.is_empty():
+		clean_url = DEFAULT_SERVER_URL
+	var clean_name := player_name.strip_edges()
+	if clean_name.is_empty():
+		clean_name = "旅人"
+	var file := FileAccess.open(CONFIG_PATH, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify({
+		"server_url": clean_url,
+		"player_name": clean_name,
+	}, "\t"))
+	file.close()
