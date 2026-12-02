@@ -15,6 +15,7 @@ const A = preload("res://scripts/ui/asset_registry.gd")
 const P := preload("res://scripts/ui/px_theme.gd")
 const LogLocalization = preload("res://scripts/ui/log_localization.gd")
 const NetConfig = preload("res://scripts/net/network_config.gd")
+const VersionInfo = preload("res://scripts/net/version_info.gd")
 
 var _db: YXCardDatabase = null
 var _deck_service: YXDeckConfigService = null
@@ -325,6 +326,12 @@ func _build_menu() -> void:
 	switch_btn.name = "SwitchAccountButton"
 	switch_btn.pressed.connect(func(): switch_account_requested.emit())
 	account_row.add_child(switch_btn)
+
+	var version_label := Factory.cjk_label("V" + VersionInfo.current_version(), P.CJK_12, P.C_MENU_SUBTLE)
+	version_label.name = "VersionLabel"
+	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	Factory.set_anchors(version_label, 0.80, 0.94, 0.97, 0.985)
+	_landing.add_child(version_label)
 
 	_modes = _page("ModeSelection")
 	var panel := Factory.menu_panel()

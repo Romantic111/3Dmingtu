@@ -9,14 +9,14 @@ GODOT_BIN="/usr/local/bin/godot"
 
 if [ -z "$VERSION" ]; then
   echo "用法: sudo bash server/publish_update.sh <版本号> [更新说明] [--include-assets]"
-  echo "示例: sudo bash server/publish_update.sh 0.1.4 \"优化AI与平衡性调整\""
+  echo "示例: sudo bash server/publish_update.sh 1.01 \"优化AI与平衡性调整\""
   exit 1
 fi
 
 echo "=== [1/3] 拉取最新代码 ==="
 git -C "$APP_DIR" pull --ff-only
 
-echo "=== [2/3] 生成热更新补丁包 v${VERSION} ==="
+echo "=== [2/3] 生成热更新补丁包 V${VERSION} ==="
 EXTRA_FLAG=""
 if [ "$INCLUDE_ASSETS" = "--include-assets" ]; then
   EXTRA_FLAG="--include-assets"
@@ -29,4 +29,4 @@ sleep 2
 systemctl status yixue-server --no-pager
 
 echo ""
-echo "热更新 v${VERSION} 发布完成！所有客户端下次打开游戏将自动检测并提示更新。"
+echo "热更新 V${VERSION} 发布完成！所有客户端下次打开游戏将自动检测并提示更新。"

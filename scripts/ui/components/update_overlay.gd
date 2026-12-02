@@ -90,7 +90,7 @@ func show_update(current_ver: String, info: Dictionary) -> void:
 	var new_ver := str(info.get("version", ""))
 	var size_kb := int(info.get("size", 0)) / 1024.0
 	var size_text := ("%.2f MB" % (size_kb / 1024.0)) if size_kb >= 1024.0 else ("%.0f KB" % maxf(1.0, size_kb))
-	_version_label.text = "当前版本：v%s  →  服务器版本：v%s（%s）" % [current_ver, new_ver, size_text]
+	_version_label.text = "当前版本：V%s  →  服务器版本：V%s（%s）" % [current_ver, new_ver, size_text]
 	var notes := str(info.get("notes", "")).strip_edges()
 	_notes_label.text = ("更新内容：\n" + notes) if not notes.is_empty() else "服务器有新版本补丁，更新后可保持与联机服务端同步。"
 	_status_label.text = "点击「立即更新」自动下载并应用补丁"

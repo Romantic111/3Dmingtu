@@ -2,7 +2,7 @@ class_name YXVersionInfo
 extends RefCounted
 ## 客户端基础版本号与热更新状态路径定义。
 
-const BASE_VERSION := "0.1.3"
+const BASE_VERSION := "1.00"
 const ENGINE_VERSION := "4.7.2"
 const PATCH_DIR := "user://patches"
 const ACTIVE_PCK_PATH := "user://patches/active.pck"

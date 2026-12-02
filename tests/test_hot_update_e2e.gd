@@ -46,11 +46,11 @@ func _run() -> void:
 		await process_frame
 
 	_a.check(not _available_info.is_empty(), "检测到服务器新版本")
-	_a.equal(str(_available_info.get("version", "")), "0.1.4", "服务器版本号为 0.1.4")
+	_a.equal(str(_available_info.get("version", "")), "1.01", "服务器版本号为 1.01")
 	_a.check(_progress_events > 0, "分块下载产生进度回调")
 	_a.equal(_failed_reason, "", "热更新过程无错误")
-	_a.equal(_applied_version, "0.1.4", "补丁校验并通过 load_resource_pack 生效")
-	_a.equal(VersionInfo.current_version(), "0.1.4", "本地记录版本已更新为 0.1.4")
+	_a.equal(_applied_version, "1.01", "补丁校验并通过 load_resource_pack 生效")
+	_a.equal(VersionInfo.current_version(), "1.01", "本地记录版本已更新为 1.01")
 
 	# 再次检查版本，应直接返回 up_to_date = true
 	var up_to_date := [false]
