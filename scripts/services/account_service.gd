@@ -8,12 +8,14 @@ const DEFAULT_PATH := "user://accounts.json"
 var storage_path: String = DEFAULT_PATH
 var accounts: Dictionary = {} # username -> {username, nickname, salt, password_hash, created_at}
 var last_username: String = ""
+var remember_login: bool = true
+var saved_password: String = ""
 var current_account: Dictionary = {} # {username, nickname}
 
 
 static func load_from_path(path: String = DEFAULT_PATH) -> RefCounted:
 	var service := new()
-	service.storage_path = path
+	service.storage_path = path if not path.strip_edges().is_empty() else DEFAULT_PATH
 	service._load()
 	return service
 
@@ -34,11 +36,21 @@ func current_username() -> String:
 	return str(current_account.get("username", ""))
 
 
-func logout() -> void:
+func logout(clear_auto_login: bool = false) -> void:
 	current_account.clear()
+	if clear_auto_login:
+		remember_login = false
+		saved_password = ""
+		_save()
 
 
-func register(raw_username: String, raw_password: String, raw_nickname: String) -> Dictionary:
+func try_auto_login() -> Dictionary:
+	if not remember_login or last_username.is_empty() or saved_password.is_empty():
+		return {"ok": false, "reason": "未开启自动登录"}
+	return login(last_username, saved_password, true)
+
+
+func register(raw_username: String, raw_password: String, raw_nickname: String, remember: bool = true) -> Dictionary:
 	var username := raw_username.strip_edges()
 	var password := raw_password
 	var nickname := raw_nickname.strip_edges()
@@ -65,14 +77,20 @@ func register(raw_username: String, raw_password: String, raw_nickname: String) 
 		"created_at": Time.get_datetime_string_from_system(),
 	}
 	var prev_last := last_username
+	var prev_remember := remember_login
+	var prev_saved := saved_password
 	accounts[username] = record
 	last_username = username
+	remember_login = remember
+	saved_password = password if remember else ""
 	current_account = {"username": username, "nickname": nickname}
 	if not _save():
 		accounts.erase(username)
 		last_username = prev_last
+		remember_login = prev_remember
+		saved_password = prev_saved
 		current_account.clear()
-		return {"ok": false, "reason": "账号数据保存失败"}
+		return {"ok": false, "reason": "账号数据保存失败（错误码 %d）" % FileAccess.get_open_error()}
 	return {"ok": true, "account": current_account.duplicate(true)}
 
 
@@ -105,7 +123,7 @@ func _nickname_exists(nickname: String) -> bool:
 	return false
 
 
-func login(raw_username: String, raw_password: String) -> Dictionary:
+func login(raw_username: String, raw_password: String, remember: bool = true) -> Dictionary:
 	var username := raw_username.strip_edges()
 	var password := raw_password
 
@@ -113,22 +131,35 @@ func login(raw_username: String, raw_password: String) -> Dictionary:
 		return {"ok": false, "reason": "请输入账号"}
 	if password.is_empty():
 		return {"ok": false, "reason": "请输入密码"}
-	if not accounts.has(username):
+	var matched_key := _find_username_key(username)
+	if matched_key.is_empty():
 		return {"ok": false, "reason": "账号不存在，首次登录请先注册"}
 
-	var record: Dictionary = accounts[username]
+	var record: Dictionary = accounts[matched_key]
 	var salt := str(record.get("salt", ""))
 	var expected := str(record.get("password_hash", ""))
 	if _hash_password(salt, password) != expected:
 		return {"ok": false, "reason": "密码错误"}
 
-	last_username = username
+	last_username = matched_key
+	remember_login = remember
+	saved_password = password if remember else ""
 	current_account = {
-		"username": username,
+		"username": matched_key,
 		"nickname": str(record.get("nickname", "")),
 	}
 	_save()
 	return {"ok": true, "account": current_account.duplicate(true)}
+
+
+func _find_username_key(username: String) -> String:
+	if accounts.has(username):
+		return username
+	var target := username.to_lower()
+	for existing in accounts.keys():
+		if str(existing).to_lower() == target:
+			return str(existing)
+	return ""
 
 
 func _hash_password(salt: String, password: String) -> String:
@@ -147,12 +178,18 @@ func _generate_salt() -> String:
 func _load() -> void:
 	accounts.clear()
 	last_username = ""
+	remember_login = true
+	saved_password = ""
 	if not FileAccess.file_exists(storage_path):
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(storage_path))
 	if not parsed is Dictionary:
 		return
 	last_username = str(parsed.get("last_username", ""))
+	remember_login = bool(parsed.get("remember_login", false))
+	var encoded := str(parsed.get("remember_token", ""))
+	if remember_login and not encoded.is_empty():
+		saved_password = _decode_token(encoded)
 	var raw_accounts: Variant = parsed.get("accounts", {})
 	if raw_accounts is Dictionary:
 		for key in raw_accounts.keys():
@@ -161,12 +198,16 @@ func _load() -> void:
 
 
 func _save() -> bool:
+	if storage_path.strip_edges().is_empty():
+		storage_path = DEFAULT_PATH
 	var dir_path := ProjectSettings.globalize_path(storage_path).get_base_dir()
 	if not dir_path.is_empty():
 		DirAccess.make_dir_recursive_absolute(dir_path)
 	var payload := {
-		"version": "1.0",
+		"version": "1.1",
 		"last_username": last_username,
+		"remember_login": remember_login,
+		"remember_token": _encode_token(saved_password) if remember_login and not saved_password.is_empty() else "",
 		"accounts": accounts,
 	}
 	var file := FileAccess.open(storage_path, FileAccess.WRITE)
@@ -175,3 +216,19 @@ func _save() -> bool:
 	file.store_string(JSON.stringify(payload, "\t"))
 	file.close()
 	return true
+
+
+func _encode_token(plain: String) -> String:
+	var bytes := plain.to_utf8_buffer()
+	var key := "YXMT_LOCAL_KEY_2026".to_utf8_buffer()
+	for i in bytes.size():
+		bytes[i] = bytes[i] ^ key[i % key.size()]
+	return Marshalls.raw_to_base64(bytes)
+
+
+func _decode_token(token: String) -> String:
+	var bytes := Marshalls.base64_to_raw(token)
+	var key := "YXMT_LOCAL_KEY_2026".to_utf8_buffer()
+	for i in bytes.size():
+		bytes[i] = bytes[i] ^ key[i % key.size()]
+	return bytes.get_string_from_utf8()

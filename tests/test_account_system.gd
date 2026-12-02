@@ -63,12 +63,19 @@ func run() -> int:
 	var missing_user: Dictionary = reopened.login("nobody99", "secret123")
 	a.check(not bool(missing_user.get("ok", false)), "未注册账号拒绝直接登录")
 
-	var login_ok: Dictionary = reopened.login("Player01", "secret123")
+	var login_ok: Dictionary = reopened.login("Player01", "secret123", true)
 	a.check(bool(login_ok.get("ok", false)), "此后仅凭账号和密码即可登录成功")
 	a.equal(reopened.current_nickname(), "Player01", "账密登录后正确还原游戏昵称")
 
-	reopened.logout()
-	a.check(not reopened.is_logged_in(), "退出登录后清除当前登录状态")
+	var auto_reopened := AccountService.load_from_path(TEST_ACCOUNTS_PATH)
+	var auto_res: Dictionary = auto_reopened.try_auto_login()
+	a.check(bool(auto_res.get("ok", false)), "勾选记住密码后重启支持自动登录")
+	a.equal(auto_reopened.current_nickname(), "Player01", "自动登录还原正确昵称")
+
+	auto_reopened.logout(true)
+	a.check(not auto_reopened.is_logged_in(), "退出登录后清除当前登录状态")
+	var after_logout := AccountService.load_from_path(TEST_ACCOUNTS_PATH)
+	a.check(not bool(after_logout.try_auto_login().get("ok", false)), "切换账号退出后不再自动登录")
 
 	_cleanup()
 	return a.finish()

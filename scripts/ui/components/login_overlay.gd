@@ -17,6 +17,7 @@ var _username_input: LineEdit = null
 var _password_input: LineEdit = null
 var _nickname_row: VBoxContainer = null
 var _nickname_input: LineEdit = null
+var _remember_check: CheckBox = null
 var _error_label: Label = null
 var _submit_button: Button = null
 var _switch_button: Button = null
@@ -78,6 +79,15 @@ func _ready() -> void:
 	_nickname_input = _make_input("LoginNicknameInput", "请输入游戏昵称", false)
 	_nickname_row.add_child(_nickname_input)
 
+	_remember_check = CheckBox.new()
+	_remember_check.name = "RememberLoginCheck"
+	_remember_check.text = "记住账号和密码（下次自动登录）"
+	_remember_check.button_pressed = true
+	_remember_check.add_theme_font_override("font", load(P.FONT_CJK))
+	_remember_check.add_theme_font_size_override("font_size", P.CJK_12)
+	_remember_check.add_theme_color_override("font_color", P.C_BONE)
+	vbox.add_child(_remember_check)
+
 	_error_label = Factory.cjk_label("", P.CJK_12, P.C_MENU_DANGER)
 	_error_label.name = "LoginErrorLabel"
 	_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -112,7 +122,9 @@ func setup(account_service: RefCounted) -> void:
 	if not first_time and _username_input != null:
 		_username_input.text = str(_account_service.last_username)
 	if _password_input != null:
-		_password_input.text = ""
+		_password_input.text = str(_account_service.saved_password) if not first_time and bool(_account_service.remember_login) else ""
+	if _remember_check != null:
+		_remember_check.button_pressed = true if first_time else bool(_account_service.remember_login)
 	if _nickname_input != null:
 		_nickname_input.text = ""
 	_error_label.text = ""
@@ -147,11 +159,12 @@ func _on_switch_mode() -> void:
 func _on_submit() -> void:
 	if _account_service == null:
 		return
+	var remember := _remember_check.button_pressed if _remember_check != null else true
 	var result: Dictionary
 	if _register_mode:
-		result = _account_service.register(_username_input.text, _password_input.text, _nickname_input.text)
+		result = _account_service.register(_username_input.text, _password_input.text, _nickname_input.text, remember)
 	else:
-		result = _account_service.login(_username_input.text, _password_input.text)
+		result = _account_service.login(_username_input.text, _password_input.text, remember)
 	if not bool(result.get("ok", false)):
 		_error_label.text = str(result.get("reason", "操作失败"))
 		return

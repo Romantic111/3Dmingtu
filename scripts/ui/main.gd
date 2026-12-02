@@ -105,7 +105,12 @@ func _ready() -> void:
 	if not OS.has_feature("mobile"):
 		Input.set_custom_mouse_cursor(A.texture(A.CURSOR), Input.CURSOR_ARROW, Vector2(1, 1))
 	_show_start_screen()
-	_login_overlay.setup(_account_service)
+	var auto_login: Dictionary = _account_service.try_auto_login()
+	if bool(auto_login.get("ok", false)):
+		_login_overlay.visible = false
+		_on_login_succeeded(auto_login.get("account", {}))
+	else:
+		_login_overlay.setup(_account_service)
 	move_child(_login_overlay, get_child_count() - 1)
 	move_child(_update_overlay, get_child_count() - 1)
 	if auto_check_updates and DisplayServer.get_name() != "headless":
@@ -240,7 +245,7 @@ func _on_login_succeeded(account: Dictionary) -> void:
 
 func _on_switch_account_requested() -> void:
 	if _account_service != null:
-		_account_service.logout()
+		_account_service.logout(true)
 	if _start_screen != null and is_instance_valid(_start_screen):
 		_start_screen.set_account({})
 	if _login_overlay != null:
