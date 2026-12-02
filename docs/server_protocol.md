@@ -143,8 +143,15 @@
 
 ---
 
-## 3. 服务端快速复用建议
+## 3. 服务端启动方式（内置权威服务端）
 
-项目规则引擎（`scripts/data/`、`scripts/engine/`、`scripts/resolution/`、`scripts/rules/`）全部为纯 `RefCounted` 逻辑类，不依赖任何 UI 节点：
-* 可直接在 **Godot 无头服务端**（`godot --headless`）中实例化 `YXMatchController` 托管每场对局；
-* 收到 `match_command` 时，服务端用连接绑定的 `seat` 覆盖 `command["player"]` 防伪造，调用 `controller.issue_command(command)`，再将 `controller.get_view(0)` 与 `controller.get_view(1)` 分别推给两名玩家即可。
+仓库已内置开箱即用的 Godot 无头权威服务端 [server_main.gd](../server/server_main.gd)，直接复用纯逻辑 `YXMatchController` 托管对局：
+
+```bash
+godot --headless --path . --script res://server/server_main.gd
+```
+
+支持通过启动参数或环境变量覆盖监听地址、端口与账号存档路径：
+* `--port=8765` / `YIXUE_PORT`
+* `--bind=0.0.0.0` / `YIXUE_BIND`
+* `--accounts=user://server_accounts.json` / `YIXUE_ACCOUNTS`
