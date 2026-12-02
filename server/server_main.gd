@@ -17,7 +17,7 @@ const LIBRARY_PATH := "res://data/card_library_v0.1.2.json"
 const DECKS_PATH := "res://data/decks.json"
 const ROOM_CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
-var _port: int = 8765
+var _port: int = 9178
 var _bind_address: String = "0.0.0.0"
 var _accounts_path: String = "user://server_accounts.json"
 

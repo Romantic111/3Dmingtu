@@ -5,7 +5,7 @@ REPO_URL="https://github.com/Romantic111/3Dmingtu.git"
 APP_DIR="/opt/yixue-mingtu"
 GODOT_VERSION="4.7.2-stable"
 GODOT_BIN="/usr/local/bin/godot"
-PORT="${YIXUE_PORT:-8765}"
+PORT="${YIXUE_PORT:-9178}"
 
 echo "=== [1/5] 安装基础依赖 (git / curl / unzip) ==="
 if command -v apt-get >/dev/null 2>&1; then
