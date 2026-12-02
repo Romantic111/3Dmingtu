@@ -3,7 +3,7 @@ extends RefCounted
 ## 联机网络配置：保存/读取服务器 WebSocket 地址与玩家昵称。
 
 const CONFIG_PATH := "user://network_config.json"
-const DEFAULT_SERVER_URL := "ws://127.0.0.1:8765/ws"
+const DEFAULT_SERVER_URL := "ws://8.137.193.142:8765/ws"
 const PROTOCOL_VERSION := "1.0"
 const HEARTBEAT_INTERVAL_SECONDS := 15.0
 const CONNECT_TIMEOUT_SECONDS := 6.0
