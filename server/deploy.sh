@@ -40,6 +40,9 @@ else
   echo "Godot 已存在: $GODOT_BIN"
 fi
 
+echo "=== [3.5/5] 生成 Godot 类缓存（--import） ==="
+"${GODOT_BIN}" --headless --editor --path "${APP_DIR}" --import || true
+
 echo "=== [4/5] 放行系统防火墙端口 ${PORT}/tcp（若已启用） ==="
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -qi "active"; then
   ufw allow "${PORT}/tcp" || true
