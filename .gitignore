@@ -5,6 +5,7 @@
 /build/
 /builds/
 /dist/
+/updates/
 
 # 测试包与本地数据
 *.exe

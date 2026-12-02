@@ -11,8 +11,11 @@ const ControllerScript = preload("res://scripts/engine/match_controller.gd")
 const OnlineClientScript = preload("res://scripts/net/online_client.gd")
 const RemoteControllerScript = preload("res://scripts/net/remote_match_controller.gd")
 const NetConfigScript = preload("res://scripts/net/network_config.gd")
+const VersionInfoScript = preload("res://scripts/net/version_info.gd")
+const HotUpdaterScript = preload("res://scripts/net/hot_updater.gd")
 const OnlineLobbyScript = preload("res://scripts/ui/components/online_lobby_overlay.gd")
 const LoginOverlayScript = preload("res://scripts/ui/components/login_overlay.gd")
+const UpdateOverlayScript = preload("res://scripts/ui/components/update_overlay.gd")
 const MatchHistoryScreenScript = preload("res://scripts/ui/components/match_history_screen.gd")
 const StartScreenScene = preload("res://scenes/start_screen.tscn")
 const BattleScreenScene = preload("res://scenes/battle_screen.tscn")
@@ -30,6 +33,7 @@ const LEGACY_USER_DECKS_PATH := "res://data/user_decks.json"
 var user_decks_path: String = USER_DECKS_PATH
 var accounts_path: String = AccountServiceScript.DEFAULT_PATH
 var history_path: String = MatchHistoryServiceScript.DEFAULT_PATH
+var auto_check_updates: bool = true
 var ai_action_delay: float = -1.0
 var _db: YXCardDatabase = null
 var _deck_service: YXDeckConfigService = null
@@ -38,8 +42,10 @@ var _account_service: RefCounted = null
 var _history_service: RefCounted = null
 var _controller: YXMatchController = null
 var _online_client: Node = null
+var _hot_updater: Node = null
 var _online_lobby: Control = null
 var _login_overlay: Control = null
+var _update_overlay: Control = null
 var _pending_online: Dictionary = {}
 var _current_match_mode: String = "local"
 var _start_screen: Control = null
@@ -52,6 +58,7 @@ var _audio: Node = null
 
 
 func _ready() -> void:
+	VersionInfoScript.load_installed_patch()
 	_db = DatabaseScript.load_from_path(LIBRARY_PATH)
 	if not _db.valid:
 		_show_error("数据层加载失败：" + ", ".join(_db.errors))
@@ -84,11 +91,25 @@ func _ready() -> void:
 	_login_overlay = LoginOverlayScript.new()
 	add_child(_login_overlay)
 	_login_overlay.login_succeeded.connect(_on_login_succeeded)
+	_hot_updater = HotUpdaterScript.new()
+	_hot_updater.name = "HotUpdater"
+	add_child(_hot_updater)
+	_hot_updater.update_available.connect(_on_update_available)
+	_hot_updater.download_progress.connect(_on_update_progress)
+	_hot_updater.update_applied.connect(_on_update_applied)
+	_hot_updater.update_failed.connect(_on_update_failed)
+	_update_overlay = UpdateOverlayScript.new()
+	add_child(_update_overlay)
+	_update_overlay.download_requested.connect(func(): _hot_updater.start_download())
+	_update_overlay.skip_requested.connect(func(): _hot_updater.cancel())
 	if not OS.has_feature("mobile"):
 		Input.set_custom_mouse_cursor(A.texture(A.CURSOR), Input.CURSOR_ARROW, Vector2(1, 1))
 	_show_start_screen()
 	_login_overlay.setup(_account_service)
 	move_child(_login_overlay, get_child_count() - 1)
+	move_child(_update_overlay, get_child_count() - 1)
+	if auto_check_updates and DisplayServer.get_name() != "headless":
+		_hot_updater.check_for_updates()
 
 
 func _exit_tree() -> void:
@@ -183,6 +204,29 @@ func _show_start_screen() -> void:
 		move_child(_online_lobby, get_child_count() - 1)
 	if _login_overlay != null:
 		move_child(_login_overlay, get_child_count() - 1)
+	if _update_overlay != null:
+		move_child(_update_overlay, get_child_count() - 1)
+
+
+func _on_update_available(info: Dictionary) -> void:
+	if _update_overlay != null:
+		_update_overlay.show_update(VersionInfoScript.current_version(), info)
+		move_child(_update_overlay, get_child_count() - 1)
+
+
+func _on_update_progress(received: int, total: int) -> void:
+	if _update_overlay != null:
+		_update_overlay.set_progress(received, total)
+
+
+func _on_update_applied(_version: String) -> void:
+	if is_inside_tree():
+		get_tree().reload_current_scene()
+
+
+func _on_update_failed(reason: String) -> void:
+	if _update_overlay != null and _update_overlay.visible:
+		_update_overlay.show_error(reason)
 
 
 func _on_login_succeeded(account: Dictionary) -> void:

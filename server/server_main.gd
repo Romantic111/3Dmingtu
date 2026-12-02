@@ -12,14 +12,17 @@ const DatabaseScript = preload("res://scripts/data/card_database.gd")
 const DeckConfigScript = preload("res://scripts/services/deck_config_service.gd")
 const AccountServiceScript = preload("res://scripts/services/account_service.gd")
 const ControllerScript = preload("res://scripts/engine/match_controller.gd")
+const VersionInfoScript = preload("res://scripts/net/version_info.gd")
 
 const LIBRARY_PATH := "res://data/card_library_v0.1.2.json"
 const DECKS_PATH := "res://data/decks.json"
 const ROOM_CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const PATCH_CHUNK_BYTES := 32768
 
 var _port: int = 9178
 var _bind_address: String = "0.0.0.0"
 var _accounts_path: String = "user://server_accounts.json"
+var _updates_dir: String = "res://updates"
 
 var _db: YXCardDatabase = null
 var _deck_service: YXDeckConfigService = null
@@ -34,6 +37,7 @@ var _clients: Dictionary = {}   # peer_id -> Dictionary
 var _queue: Array = []          # Array[Dictionary] {peer_id, hero_id, deck_id, cards, player_name}
 var _rooms: Dictionary = {}     # room_code -> {code, host_peer_id, players: Array[Dictionary]}
 var _matches: Dictionary = {}   # match_id -> {id, controller, peers: [p0, p1]}
+var _transfers: Dictionary = {} # peer_id -> {file: FileAccess}
 
 
 func _initialize() -> void:
@@ -66,6 +70,7 @@ func _process(_delta: float) -> bool:
 		return true
 	_accept_new_connections()
 	_poll_clients()
+	_pump_patch_transfers()
 	OS.delay_msec(10)
 	return false
 
@@ -80,6 +85,9 @@ func _parse_args() -> void:
 	var env_accounts := OS.get_environment("YIXUE_ACCOUNTS")
 	if not env_accounts.is_empty():
 		_accounts_path = env_accounts
+	var env_updates := OS.get_environment("YIXUE_UPDATES_DIR")
+	if not env_updates.is_empty():
+		_updates_dir = env_updates
 
 	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
 		if arg.begins_with("--port="):
@@ -88,6 +96,8 @@ func _parse_args() -> void:
 			_bind_address = arg.trim_prefix("--bind=")
 		elif arg.begins_with("--accounts="):
 			_accounts_path = arg.trim_prefix("--accounts=")
+		elif arg.begins_with("--updates-dir="):
+			_updates_dir = arg.trim_prefix("--updates-dir=")
 
 
 # ---------------------------------------------------------------------------
@@ -100,6 +110,7 @@ func _accept_new_connections() -> void:
 		if tcp == null:
 			break
 		var ws := WebSocketPeer.new()
+		ws.outbound_buffer_size = 4 * 1024 * 1024
 		var err := ws.accept_stream(tcp)
 		if err != OK:
 			push_warning("[SERVER] accept_stream 失败：%d" % err)
@@ -144,6 +155,7 @@ func _handle_disconnect(peer_id: int) -> void:
 	var client: Dictionary = _clients[peer_id]
 	print("[SERVER] 客户端断开：peer=%d" % peer_id)
 	_remove_from_queue(peer_id)
+	_stop_transfer(peer_id)
 	var room_code := str(client.get("room_code", ""))
 	if not room_code.is_empty():
 		_leave_room(client, room_code, "对手已断开连接")
@@ -187,6 +199,10 @@ func _handle_message(client: Dictionary, raw: String) -> void:
 	match msg_type:
 		"ping":
 			_send(client["id"], "pong", {"ts": payload.get("ts", Time.get_ticks_msec())})
+		"version_check":
+			_on_version_check(client, payload)
+		"patch_download":
+			_on_patch_download(client, payload)
 		"auth_register":
 			_on_auth_register(client, payload)
 		"auth_login":
@@ -561,3 +577,90 @@ func _cleanup_match(match_id: String) -> void:
 			_clients[pid]["match_id"] = ""
 			_clients[pid]["seat"] = -1
 	_matches.erase(match_id)
+
+
+# ---------------------------------------------------------------------------
+# 热更新版本检测与补丁分发
+# ---------------------------------------------------------------------------
+
+func _load_update_manifest() -> Dictionary:
+	var manifest_path := _updates_dir.path_join("manifest.json")
+	if not FileAccess.file_exists(manifest_path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+	return parsed if parsed is Dictionary else {}
+
+
+func _on_version_check(client: Dictionary, payload: Dictionary) -> void:
+	var client_ver := str(payload.get("version", "")).strip_edges()
+	var manifest := _load_update_manifest()
+	if manifest.is_empty():
+		_send(client["id"], "version_info", {
+			"up_to_date": true,
+			"version": VersionInfoScript.BASE_VERSION,
+		})
+		return
+	var server_ver := str(manifest.get("version", VersionInfoScript.BASE_VERSION)).strip_edges()
+	var pck_file := str(manifest.get("pck_file", "")).strip_edges()
+	var pck_path := _updates_dir.path_join(pck_file)
+	if server_ver == client_ver or pck_file.is_empty() or not FileAccess.file_exists(pck_path):
+		_send(client["id"], "version_info", {
+			"up_to_date": true,
+			"version": server_ver,
+		})
+		return
+	_send(client["id"], "version_info", {
+		"up_to_date": false,
+		"version": server_ver,
+		"sha256": str(manifest.get("sha256", "")),
+		"size": int(manifest.get("size", 0)),
+		"notes": str(manifest.get("notes", "")),
+	})
+
+
+func _on_patch_download(client: Dictionary, _payload: Dictionary) -> void:
+	var manifest := _load_update_manifest()
+	var pck_file := str(manifest.get("pck_file", "")).strip_edges()
+	var pck_path := _updates_dir.path_join(pck_file)
+	if pck_file.is_empty() or not FileAccess.file_exists(pck_path):
+		_send_error(client["id"], "服务器暂无可下载补丁")
+		return
+	_stop_transfer(client["id"])
+	var file := FileAccess.open(pck_path, FileAccess.READ)
+	if file == null:
+		_send_error(client["id"], "无法读取服务器补丁文件")
+		return
+	_transfers[client["id"]] = {"file": file}
+	print("[SERVER] 开始发送热更新补丁：peer=%d file=%s" % [client["id"], pck_file])
+
+
+func _pump_patch_transfers() -> void:
+	if _transfers.is_empty():
+		return
+	for peer_id in _transfers.keys():
+		if not _clients.has(peer_id):
+			_stop_transfer(peer_id)
+			continue
+		var transfer: Dictionary = _transfers[peer_id]
+		var file: FileAccess = transfer["file"]
+		for _i in 3:
+			if file.eof_reached():
+				_send(peer_id, "patch_complete", {})
+				_stop_transfer(peer_id)
+				break
+			var chunk := file.get_buffer(PATCH_CHUNK_BYTES)
+			if not chunk.is_empty():
+				_send(peer_id, "patch_chunk", {"data": Marshalls.raw_to_base64(chunk)})
+			if file.eof_reached():
+				_send(peer_id, "patch_complete", {})
+				_stop_transfer(peer_id)
+				break
+
+
+func _stop_transfer(peer_id: int) -> void:
+	if not _transfers.has(peer_id):
+		return
+	var file: FileAccess = _transfers[peer_id].get("file")
+	if file != null:
+		file.close()
+	_transfers.erase(peer_id)
