@@ -118,11 +118,21 @@ func _user_key(raw_username: String) -> String:
 	return clean if not clean.is_empty() else "guest"
 
 
+func _fallback_path() -> String:
+	return OS.get_executable_path().get_base_dir().path_join("yixue_data").path_join("match_history.json")
+
+
 func _load() -> void:
 	_records_by_user.clear()
-	if not FileAccess.file_exists(storage_path):
-		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(storage_path))
+	var read_path := storage_path
+	if not FileAccess.file_exists(read_path):
+		var fb := _fallback_path()
+		if storage_path == DEFAULT_PATH and FileAccess.file_exists(fb):
+			read_path = fb
+			storage_path = fb
+		else:
+			return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(read_path))
 	if not parsed is Dictionary:
 		return
 	var raw: Variant = parsed.get("records_by_user", {})
@@ -133,15 +143,30 @@ func _load() -> void:
 
 
 func _save() -> bool:
-	var dir_path := ProjectSettings.globalize_path(storage_path).get_base_dir()
-	if not dir_path.is_empty():
-		DirAccess.make_dir_recursive_absolute(dir_path)
-	var file := FileAccess.open(storage_path, FileAccess.WRITE)
-	if file == null:
-		return false
-	file.store_string(JSON.stringify({
+	var text := JSON.stringify({
 		"version": "1.0",
 		"records_by_user": _records_by_user,
-	}, "\t"))
+	}, "\t")
+	if _write_text(storage_path, text):
+		return true
+	if storage_path == DEFAULT_PATH:
+		var fb := _fallback_path()
+		if _write_text(fb, text):
+			storage_path = fb
+			return true
+	return false
+
+
+func _write_text(path: String, text: String) -> bool:
+	var abs_path := ProjectSettings.globalize_path(path)
+	var dir_path := abs_path.get_base_dir()
+	if not dir_path.is_empty():
+		DirAccess.make_dir_recursive_absolute(dir_path)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		file = FileAccess.open(abs_path, FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_string(text)
 	file.close()
 	return true

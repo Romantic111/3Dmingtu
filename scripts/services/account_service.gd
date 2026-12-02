@@ -90,7 +90,7 @@ func register(raw_username: String, raw_password: String, raw_nickname: String, 
 		remember_login = prev_remember
 		saved_password = prev_saved
 		current_account.clear()
-		return {"ok": false, "reason": "账号数据保存失败（错误码 %d）" % FileAccess.get_open_error()}
+		return {"ok": false, "reason": "账号数据保存失败（错误码 %d，路径 %s）" % [FileAccess.get_open_error(), ProjectSettings.globalize_path(storage_path)]}
 	return {"ok": true, "account": current_account.duplicate(true)}
 
 
@@ -175,14 +175,24 @@ func _generate_salt() -> String:
 	return "".join(parts)
 
 
+func _fallback_path() -> String:
+	return OS.get_executable_path().get_base_dir().path_join("yixue_data").path_join("accounts.json")
+
+
 func _load() -> void:
 	accounts.clear()
 	last_username = ""
 	remember_login = true
 	saved_password = ""
-	if not FileAccess.file_exists(storage_path):
-		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(storage_path))
+	var read_path := storage_path
+	if not FileAccess.file_exists(read_path):
+		var fb := _fallback_path()
+		if storage_path == DEFAULT_PATH and FileAccess.file_exists(fb):
+			read_path = fb
+			storage_path = fb
+		else:
+			return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(read_path))
 	if not parsed is Dictionary:
 		return
 	last_username = str(parsed.get("last_username", ""))
@@ -200,9 +210,6 @@ func _load() -> void:
 func _save() -> bool:
 	if storage_path.strip_edges().is_empty():
 		storage_path = DEFAULT_PATH
-	var dir_path := ProjectSettings.globalize_path(storage_path).get_base_dir()
-	if not dir_path.is_empty():
-		DirAccess.make_dir_recursive_absolute(dir_path)
 	var payload := {
 		"version": "1.1",
 		"last_username": last_username,
@@ -210,10 +217,28 @@ func _save() -> bool:
 		"remember_token": _encode_token(saved_password) if remember_login and not saved_password.is_empty() else "",
 		"accounts": accounts,
 	}
-	var file := FileAccess.open(storage_path, FileAccess.WRITE)
+	var json_text := JSON.stringify(payload, "\t")
+	if _write_text(storage_path, json_text):
+		return true
+	if storage_path == DEFAULT_PATH:
+		var fb := _fallback_path()
+		if _write_text(fb, json_text):
+			storage_path = fb
+			return true
+	return false
+
+
+func _write_text(path: String, text: String) -> bool:
+	var abs_path := ProjectSettings.globalize_path(path)
+	var dir_path := abs_path.get_base_dir()
+	if not dir_path.is_empty():
+		DirAccess.make_dir_recursive_absolute(dir_path)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		file = FileAccess.open(abs_path, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify(payload, "\t"))
+	file.store_string(text)
 	file.close()
 	return true
 
