@@ -133,6 +133,9 @@ func _load() -> void:
 
 
 func _save() -> bool:
+	var dir_path := ProjectSettings.globalize_path(storage_path).get_base_dir()
+	if not dir_path.is_empty():
+		DirAccess.make_dir_recursive_absolute(dir_path)
 	var file := FileAccess.open(storage_path, FileAccess.WRITE)
 	if file == null:
 		return false

@@ -64,10 +64,14 @@ func register(raw_username: String, raw_password: String, raw_nickname: String) 
 		"password_hash": _hash_password(salt, password),
 		"created_at": Time.get_datetime_string_from_system(),
 	}
+	var prev_last := last_username
 	accounts[username] = record
 	last_username = username
 	current_account = {"username": username, "nickname": nickname}
 	if not _save():
+		accounts.erase(username)
+		last_username = prev_last
+		current_account.clear()
 		return {"ok": false, "reason": "账号数据保存失败"}
 	return {"ok": true, "account": current_account.duplicate(true)}
 
@@ -157,6 +161,9 @@ func _load() -> void:
 
 
 func _save() -> bool:
+	var dir_path := ProjectSettings.globalize_path(storage_path).get_base_dir()
+	if not dir_path.is_empty():
+		DirAccess.make_dir_recursive_absolute(dir_path)
 	var payload := {
 		"version": "1.0",
 		"last_username": last_username,

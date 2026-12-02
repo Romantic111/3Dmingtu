@@ -34,6 +34,9 @@ static func save_config(server_url: String, player_name: String = "旅人") -> v
 	var clean_name := player_name.strip_edges()
 	if clean_name.is_empty():
 		clean_name = "旅人"
+	var dir_path := ProjectSettings.globalize_path(CONFIG_PATH).get_base_dir()
+	if not dir_path.is_empty():
+		DirAccess.make_dir_recursive_absolute(dir_path)
 	var file := FileAccess.open(CONFIG_PATH, FileAccess.WRITE)
 	if file == null:
 		return
