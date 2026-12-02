@@ -22,6 +22,7 @@ var _target_sha256: String = ""
 var _target_size: int = 0
 var _received_bytes: int = 0
 var _temp_file: FileAccess = null
+var _active_patch_dir: String = VersionInfo.PATCH_DIR
 var _temp_path: String = "user://patches/downloading.pck"
 var _busy: bool = false
 
@@ -49,10 +50,17 @@ func start_download() -> void:
 	if _peer == null or _peer.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		update_failed.emit("与更新服务器的连接已断开")
 		return
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VersionInfo.PATCH_DIR))
+	_active_patch_dir = VersionInfo.PATCH_DIR
+	_temp_path = _active_patch_dir.path_join("downloading.pck")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_active_patch_dir))
 	_temp_file = FileAccess.open(_temp_path, FileAccess.WRITE)
 	if _temp_file == null:
-		update_failed.emit("无法创建本地补丁文件")
+		_active_patch_dir = VersionInfo.fallback_patch_dir()
+		_temp_path = _active_patch_dir.path_join("downloading.pck")
+		DirAccess.make_dir_recursive_absolute(_active_patch_dir)
+		_temp_file = FileAccess.open(_temp_path, FileAccess.WRITE)
+	if _temp_file == null:
+		update_failed.emit("无法创建本地补丁文件（错误码 %d）" % FileAccess.get_open_error())
 		return
 	_received_bytes = 0
 	_send_raw("patch_download", {"version": _target_version})
@@ -146,15 +154,16 @@ func _finalize_patch() -> void:
 		update_failed.emit("补丁校验失败（SHA-256 不匹配）")
 		return
 	var src_abs := ProjectSettings.globalize_path(_temp_path)
-	var dst_abs := ProjectSettings.globalize_path(VersionInfo.ACTIVE_PCK_PATH)
-	if FileAccess.file_exists(VersionInfo.ACTIVE_PCK_PATH):
+	var dst_path := _active_patch_dir.path_join("active.pck")
+	var dst_abs := ProjectSettings.globalize_path(dst_path)
+	if FileAccess.file_exists(dst_path):
 		DirAccess.remove_absolute(dst_abs)
 	var err := DirAccess.rename_absolute(src_abs, dst_abs)
 	if err != OK:
 		update_failed.emit("保存补丁文件失败（错误码 %d）" % err)
 		return
-	VersionInfo.save_active_patch(_target_version, actual_hash)
-	if not VersionInfo.load_installed_patch():
+	VersionInfo.save_active_patch(_target_version, actual_hash, _active_patch_dir)
+	if not ProjectSettings.load_resource_pack(dst_path, true):
 		update_failed.emit("热加载补丁包失败")
 		return
 	update_applied.emit(_target_version)
